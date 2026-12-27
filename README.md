@@ -21,7 +21,7 @@
 <p align="center">
   <img src="docs/images/demo.webp" alt="Animated demo: a golfer is cut out of a video, the clip is split and slowed down, a second slide slides in with a church photo, the photo gets a cinematic look and a mask, and the result is previewed as an Instagram story" width="100%">
   <br>
-  <sub>38 seconds with Photocutera: cut a golfer out of a video, slow part of the clip down, add a slide, try cinematic looks, light one part of a photo, and preview the story. Only the wait for the cut-out is sped up.</sub>
+  <sub>42 seconds with Photocutera: cut a golfer out of a video, slow part of the clip down, add a slide, try cinematic looks, light one part of a photo, and preview the story. Only the wait for the cut-out is sped up.</sub>
 </p>
 
 <p align="center">
