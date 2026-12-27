@@ -107,8 +107,9 @@ export async function createEngine() {
     for (let y0 = 0; y0 < h; y0 += rows) { P[at.Y0] = y0; cx.run('main', P, [lin, p.logL, p.base, p.clarity, fine, p.dark, alpha, aux, out], groups2(w, Math.min(rows, h - y0), [16, 16])); }
     cx.free(...new Set([lin, p.logL, p.base, p.clarity, p.texture, p.sharpen, p.dark, p.chroma, fine, alpha, aux])); return out;
   }
+  const whites = new Map(); // pictures of one burst share the white balance of the first
   const render = (s, draft) => checked(async () => {
-    const { w, h, small } = photo, count = Math.max(1, Math.ceil(w * h / BAND)), m = whiteBalance(s.wb.mode === 'auto' ? { ...s, wb: { mode: 'custom', ...autoWhite(small.rgb) } } : s), result = new Uint8ClampedArray(w * h * 4), margin = Math.ceil(MARGIN * Math.max(w, h));
+    const { w, h, small } = photo, count = Math.max(1, Math.ceil(w * h / BAND)), auto = () => { if (!s.steady) return autoWhite(small.rgb); if (!whites.has(s.steady)) whites.set(s.steady, autoWhite(small.rgb)); return whites.get(s.steady); }, m = whiteBalance(s.wb.mode === 'auto' ? { ...s, wb: { mode: 'custom', ...auto() } } : s), result = new Uint8ClampedArray(w * h * 4), margin = Math.ceil(MARGIN * Math.max(w, h));
     try {
       const all = await whole(m, s, count > 1);
       for (let i = 0; i < count; i++) {

@@ -50,7 +50,8 @@ func main() {
 		pages.ServeHTTP(w, r)
 	})
 	mygo.App.WhenReady(func() {
-		win := mygo.NewWindow(mygo.WindowOptions{Title: "Photocutera", URL: "/", Width: 1440, Height: 900, MinWidth: 1040, MinHeight: 640, Maximized: true, Hidden: true, BackgroundColor: "#1b1a1d"})
+		win := mygo.NewWindow(mygo.WindowOptions{Title: "Photocutera", URL: "/", Width: 1440, Height: 900, MinWidth: 1040, MinHeight: 640, Maximized: true, Hidden: true, BackgroundColor: "#18171a", TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: 51})
+		win.SetWindowButtonsTheme(mygo.ThemeDark)
 		b.win = win
 		p := win.Page()
 		p.OnWillNavigate(func(e *mygo.NavigateEvent) {

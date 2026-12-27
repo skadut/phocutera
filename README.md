@@ -216,7 +216,7 @@ Sound and captions stay with their part when you trim, move or slow it. Mute a c
 <td colspan="2" valign="top">
 
 ### <img src="docs/images/icons/burst.svg" width="26" alt=""> Photo bursts that move
-Click a photo, press <b>Make burst into video</b> and pick the rest of the burst. The photos play in order in the same frame, with the same crop and colours, at the speed you choose.
+Click a photo, press <b>Make burst into video</b> and pick the rest of the burst. The photos play in order in the same frame, with the same crop and colours, at the speed you choose. Change how many photos show per second and the colours of the whole burst at any time, with the same looks and sliders as a photo.
 
 </td>
 </tr>
@@ -226,7 +226,7 @@ Click a photo, press <b>Make burst into video</b> and pick the rest of the burst
 
 ## Export
 
-Choose where the slides are going and see them there first. **Instagram post** and **Instagram story** show every slide in a phone-sized preview, at the size Photocutera will save.
+Choose where the slides are going and see them there first. **Instagram post** and **Instagram story** show every slide in a phone-sized preview you can swipe through, at the size Photocutera will save. Videos play there without sound.
 
 <p align="center">
   <img src="docs/images/export.jpg" alt="The export window: on the left the slide as an Instagram story, with the account name above it and the message box below, and on the right the settings" width="100%">
@@ -312,7 +312,7 @@ The result is in the `dist\windows-amd64` folder of the project:
 phocutera\
   dist\
     windows-amd64\
-      photocutera-setup-0.5.0-amd64.exe   the installer
+      photocutera-setup-0.6.2-amd64.exe   the installer
       Photocutera.exe                     the app without installing, needs the folders next to it
 ```
 

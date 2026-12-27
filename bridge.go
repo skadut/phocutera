@@ -131,6 +131,8 @@ func (b *bridge) call(ctx context.Context, name string, r *http.Request) (any, e
 		return b.store.LoadProject(id)
 	case "deleteProject":
 		return true, b.store.DeleteProject(id)
+	case "version":
+		return mygo.App.Version(), nil
 	case "listProjects":
 		return b.store.ListProjects(), nil
 	case "loadStickers":

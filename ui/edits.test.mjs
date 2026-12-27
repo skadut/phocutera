@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { partsOf, length, locate, split, spans, schedule, inOrder } from './clips.js';
+import { partsOf, length, locate, split, pace, spans, schedule, inOrder, period } from './clips.js';
 import { newMask, toMasks, active, handles, move, labOf } from './masks.js';
 import { autoWhite, whiteBalance, colourOps, mixerStage, gradingStage } from './engine/colour.js';
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
@@ -35,6 +35,9 @@ test('a slow part takes longer, and picture, sound and captions agree', () => {
   assert.deepEqual(locate(p, 4), { i: 1, at: 3, speed: .5 }); near(locate(p, 6.5).at, 4.5); assert.deepEqual(spans(p, 3, 4), [{ t0: 4, t1: 6 }]);
   assert.deepEqual(schedule(p, 7)[1], { at: 2, offset: 2, len: 2, rate: .5 }); assert.deepEqual(split(p, 4).slice(1, 3), [{ in: 2, out: 3, speed: .5 }, { in: 3, out: 4, speed: .5 }]);
 });
+test('another speed keeps the picture that is on screen', () => {
+  const p = [{ in: 0, out: 2 }, { in: 2, out: 4 }], a = pace(p, 0, .5, 1), b = pace(p, 0, 2, 3); near(a.t, 2); near(length(a.parts), 6); near(b.t, 2); near(locate(b.parts, b.t).at, 3); near(locate(a.parts, pace(p, 0, .5, 5).t).at, 1); assert.equal(p[0].speed, undefined);
+});
 test('automatic white balance removes a cast, and neutral settings change nothing', () => {
   for (const cast of [[.30, .22, .12], [.14, .2, .32], [.2, .2, .2]]) {
     const wb = autoWhite(Float32Array.from({ length: 300 }, (_, i) => cast[i % 3] * (1 + (i / 3 | 0) / 100))), m = whiteBalance({ wb: { mode: 'custom', ...wb } }) || [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -45,4 +48,7 @@ test('automatic white balance removes a cast, and neutral settings change nothin
 test('burst photos play in the order they were taken', () => {
   const names = l => inOrder(l.map(name => ({ name }))).map(f => f.name);
   assert.deepEqual(names(['IMG_10.JPG', 'IMG_9.jpg', 'IMG_11.jpg']), ['IMG_9.jpg', 'IMG_10.JPG', 'IMG_11.jpg']); assert.deepEqual(names(['a(2).jpg', 'a(10).jpg', 'a.jpg']), ['a.jpg', 'a(2).jpg', 'a(10).jpg']);
+});
+test('a burst that repeats is known by its few pictures', () => {
+  assert.equal(period([5, 7, 9, 5, 7, 9, 5]), 3); assert.equal(period([5, 7, 9]), 3); assert.equal(period([5, 5, 7, 5, 5, 7]), 3);
 });

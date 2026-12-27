@@ -3,6 +3,7 @@ import { shapePath, drawLine, PATH } from './shapes.js';
 import { partsOf, length, locate, schedule } from './clips.js';
 import { active, adjusted, toMasks } from './masks.js';
 import { openMatte, cutOut, preview } from './videomatte.js';
+import { burstLook, burstFull, burstRate } from './burstlook.js';
 export const uid = () => Math.random().toString(36).slice(2, 10);
 export const native = window.pc || null;                      // see native.js; absent when the page is opened in a browser
 export const S = { P: null, sel: [], t: 0, playing: false, mode: null, dirty: () => { }, changed: () => { } };
@@ -39,11 +40,12 @@ export async function addAsset(blob, name = '', known) {
   if (vid) {
     a.kind = 'video'; const v = a.video = document.createElement('video'); v.src = URL.createObjectURL(blob); v.playsInline = true; v.preservesPitch = false; /* slowed sound gets deeper, as it does in the export */ v.preload = 'auto';
     await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(Error('This video format is not supported on this PC')); });
-    a.w = v.videoWidth; a.h = v.videoHeight; a.dur = v.duration; v.onseeked = () => S.dirty();
+    a.w = v.videoWidth; a.h = v.videoHeight; a.dur = v.duration; a.tick = 0; const shown = () => { a.tick++; S.dirty(); }, each = () => { shown(); v.requestVideoFrameCallback(each); }; v.onseeked = shown; v.requestVideoFrameCallback(each);
+    if (/ burst\.mp4$/.test(name)) { a.burst = {}; a.burst.fps = await burstRate(a); const k = Math.min(1, 1000 / Math.max(a.w, a.h)); a.proxy = mk(a.w * k, a.h * k); ctxOf(a.proxy, 'srgb').drawImage(v, 0, 0, a.proxy.width, a.proxy.height); } // ponytail: a burst is known by its name
   } else {
     a.kind = 'image'; const b = await decode(a); a.w = b.width; a.h = b.height; a.p3 = isP3(u8); a.alpha = /^(png|webp|gif|avif)$/.test(ext);
     const k = Math.min(1, PROXY / Math.max(a.w, a.h)); a.proxy = mk(a.w * k, a.h * k);
-    ctxOf(a.proxy, a.p3 ? 'display-p3' : 'srgb').drawImage(b, 0, 0, a.proxy.width, a.proxy.height); b.close?.();
+    ctxOf(a.proxy, a.p3 ? 'display-p3' : 'srgb').drawImage(b, 0, 0, a.proxy.width, a.proxy.height); b.close?.(); nearest(a.proxy, .13); // the small copies now, not in the first frame of a drag
   }
   if (native && !known) await native.saveAsset(id, ext, buf);
   assets.set(id, a); // only once it is stored, or adding the same file again would skip the save
@@ -73,8 +75,8 @@ function worker() {
 }
 const ask = (m, tr = []) => new Promise((ok, no) => { m.id = ++wid; wait.set(m.id, { ok, no }); worker().postMessage(m, tr); });
 const p3Pixels = src => { const c = src.getContext ? src : (() => { const q = mk(src.width, src.height); ctxOf(q, 'display-p3').drawImage(src, 0, 0); return q; })(); return { w: c.width, h: c.height, px: c.getContext('2d').getImageData(0, 0, c.width, c.height, { colorSpace: 'display-p3' }) }; };
-export async function develop(src, key, d, { draft, nativeLong, tint } = {}) {
-  const settings = toLightcraft(d, tint); let r = await ask({ key, settings, draft });
+export async function develop(src, key, d, { draft, nativeLong, tint, steady } = {}) {
+  const settings = { ...toLightcraft(d, tint), steady }; let r = await ask({ key, settings, draft });
   if (r.need) { const { w, h, px } = p3Pixels(src); r = await ask({ key, settings, draft, w, h, native: nativeLong, pixels: px.data.buffer }, [px.data.buffer]); }
   const o = mk(r.w, r.h); o.getContext('2d', { colorSpace: 'display-p3' }).putImageData(new ImageData(new Uint8ClampedArray(r.out), r.w, r.h, { colorSpace: 'display-p3' }), 0, 0);
   o.ms = r.ms; return o;
@@ -93,13 +95,13 @@ async function pump() {
     if (job.draft) { const k = Math.min(1, DRAFT / Math.max(src.width, src.height)); if (k < 1) { a.small ??= (() => { const c = mk(src.width * k, src.height * k); ctxOf(c, a.p3 ? 'display-p3' : 'srgb').drawImage(src, 0, 0, c.width, c.height); return c; })(); src = a.small; tag += 's'; } }
     let c = await develop(src, tag, job.dev, { draft: job.draft, nativeLong: Math.max(a.w, a.h), tint: job.tint });
     if (a.alpha) { const x = c.getContext('2d'); x.globalCompositeOperation = 'destination-in'; x.drawImage(src, 0, 0, c.width, c.height); }
-    looks.set(lid, { key: job.key, draft: job.draft, c });
+    if (!job.draft) nearest(c, .13); looks.set(lid, { key: job.key, draft: job.draft, c });
     if (looks.size > Math.max(24, S.P?.layers.length + 4)) looks.delete(looks.keys().next().value);
   } catch (e) { S.toast?.(e.message, true); looks.set(lid, { key: job.key, c: assets.get(job.src)?.proxy }); }
   busy = false; S.dirty(); if (!job.draft) S.changed(); pump();
 }
 export function lookOf(l) {
-  const a = assets.get(l.src); const tint = tintOf(l); if (!a?.proxy || (!tint && isNeutral(l.dev))) return a?.proxy;
+  const a = assets.get(l.src); if (a?.burst) return S.raw !== l.id && burstLook(l, a, localTime(l, S.t)) || a.proxy; const tint = tintOf(l); if (!a?.proxy || S.raw === l.id || (!tint && isNeutral(l.dev))) return a?.proxy; // S.raw: the layer shown without its colours
   const id = l.id + (tint || ''), key = lookKey(l) + tint, have = looks.get(id);
   if (!have || have.key !== key || (have.draft && !dragging)) if (!(have?.key === key && dragging)) { queue.delete(id); queue.set(id, { key, tint, src: l.src, dev: structuredClone(l.dev), draft: dragging }); pump(); }
   return have ? have.c : a.proxy;
@@ -144,9 +146,10 @@ function nearest(px, scale) {
 function outline(l) {
   if (l.mask) return shapePath(l.mask, l.w, l.h); const p = new Path2D(), r = (l.radius || [0, 0, 0, 0]).map(v => Math.min(v, l.w / 2, l.h / 2)); r.some(v => v) ? p.roundRect(0, 0, l.w, l.h, r) : p.rect(0, 0, l.w, l.h); return p;
 }
+export const dashes = (style, w) => style === 'dash' ? [w * 3, w * 2] : style === 'dot' ? [w, w] : [];
 function stroke(c, l, p) {
   const b = l.border; if (!b?.w) return; c.save(); c.strokeStyle = b.color; const w = b.w; c.lineJoin = l.radius?.some(v => v) ? 'round' : 'miter';
-  c.setLineDash(b.style === 'dash' ? [w * 3, w * 2] : b.style === 'dot' ? [w, w] : []);
+  c.setLineDash(dashes(b.style, w));
   if (b.pos === 'center') c.lineWidth = w; else { c.lineWidth = 2 * w; if (b.pos === 'outside') { const o = new Path2D(); o.rect(-9999, -9999, 29999, 29999); o.addPath(p); c.clip(o, 'evenodd'); } else c.clip(p); }
   c.stroke(p); c.restore();
 }
@@ -157,14 +160,21 @@ function caption(c, l, t) {
 }
 export const parts = l => partsOf(l, assets.get(l.src)?.dur || 0);
 export const localTime = (l, t) => locate(parts(l), t).at, speedAt = (l, t) => locate(parts(l), t).speed;
-const videoPixels = (l, a) => { const m = l.matte && l.matteAt && assets.get(l.matte); return m && preview(l, a.video, m, first => { S.dirty(); if (first) S.changed(); }) || a.video; };
+// Every new picture of a video is copied once, at the size it is shown, and drawn from that copy. Scaling a large video down 120 times a second made everything else wait.
+function videoCopy(a, scale) { let k = 1; while (k / 2 >= scale && k > .07) k /= 2; const p = (a.copies ??= {})[k] ??= { c: mk(a.w * k, a.h * k) }; if (p.tick !== a.tick) { p.tick = a.tick; ctxOf(p.c, 'srgb').drawImage(a.video, 0, 0, p.c.width, p.c.height); } return p.c; }
+const joined = new WeakMap();
+function videoPixels(l, a, q, scale) {
+  const m = l.matte && l.matteAt && assets.get(l.matte), cut = m && preview(l, a.video, m, first => { S.dirty(); if (first) S.changed(); }), look = a.burst && S.raw !== l.id && burstLook(l, a, localTime(l, q.t ?? S.t));
+  if (look && cut) { let c = joined.get(l); if (!c) joined.set(l, c = mk(1, 1)); return cutOut(c, look, cut, look.width, look.height); } return look ? nearest(look, scale * a.w / look.width) : cut || (q.full ? a.video : videoCopy(a, scale));
+}
 function content(c, l, q) {
   if (l.type === 'image' || l.type === 'video') {
     const a = assets.get(l.src), p = outline(l), plain = !l.mask && !l.tilt && !l.radius?.some(v => v);
     if (!a) { if (q.full) return; c.fillStyle = '#d9d7dc'; c.fill(p); c.strokeStyle = '#86828d'; c.lineWidth = Math.max(2, l.w * .012); const s = Math.min(l.w, l.h) * .09; c.beginPath(); c.moveTo(l.w / 2 - s, l.h / 2); c.lineTo(l.w / 2 + s, l.h / 2); c.moveTo(l.w / 2, l.h / 2 - s); c.lineTo(l.w / 2, l.h / 2 + s); c.stroke(); stroke(c, l, p); return; }
-    let px = q.px?.get(l.id) || (a.kind === 'video' ? videoPixels(l, a) : withMatte(lookOf(l), l)); if (!px) return;
-    const r = region(l, a); if (!q.full && a.kind === 'image') px = nearest(px, scaleOf(c) * tiltZoom(l) * l.w / (r.w * px.width / a.w)); const pw = px.videoWidth || px.width, k = pw / a.w, d = l.dev || {}; c.save(); if (!plain) c.clip(p);
-    if (a.kind === 'video' && l.dev) c.filter = `brightness(${Math.pow(2, d.exposure || 0)}) contrast(${1 + (d.contrast || 0) / 100}) saturate(${1 + (d.saturation || 0) / 100})`;
+    const r = region(l, a), scale = scaleOf(c) * tiltZoom(l) * l.w / r.w; let px = q.px?.get(l.id) || (a.kind === 'video' ? videoPixels(l, a, q, scale) : withMatte(lookOf(l), l)); if (!px) return;
+    // In motion: quick scaling. The source has at most twice the pixels needed, so it looks the same and costs far less.
+    if (!q.full && a.kind === 'image') px = nearest(px, scale * a.w / px.width); if (S.fast && !q.full) c.imageSmoothingQuality = 'low'; const pw = px.videoWidth || px.width, k = pw / a.w, d = l.dev || {}; c.save(); if (!plain) c.clip(p);
+    if (a.kind === 'video' && l.dev && !a.burst) c.filter = `brightness(${Math.pow(2, d.exposure || 0)}) contrast(${1 + (d.contrast || 0) / 100}) saturate(${1 + (d.saturation || 0) / 100})`;
     if (l.tilt) { const z = tiltZoom(l); c.translate(l.w / 2, l.h / 2); c.rotate(l.tilt * Math.PI / 180); c.scale(z, z); c.translate(-l.w / 2, -l.h / 2); }
     c.drawImage(px, r.x * k, r.y * k, r.w * k, r.h * k, 0, 0, l.w, l.h); c.restore(); stroke(c, l, p); if (a.kind === 'video') caption(c, l, localTime(l, q.t ?? S.t));
   } else if (l.type === 'shape') {
@@ -179,7 +189,7 @@ function content(c, l, q) {
 }
 export function paintLayer(c, l, k, q) {
   if (l.hidden) return; if (l.type === 'text') layoutText(l);
-  const sh = l.shadow?.on ? l.shadow : null, blur = l.dev?.blur || 0, op = l.opacity ?? 1, bl = l.blend || 'source-over', group = sh || blur || ((l.border?.w || l.captions?.length || l.bg) && (op < 1 || bl !== 'source-over'));
+  const sh = l.shadow?.on ? l.shadow : null, blur = S.raw === l.id && !q.full ? 0 : l.dev?.blur || 0, op = l.opacity ?? 1, bl = l.blend || 'source-over', group = sh || blur || ((l.border?.w || l.captions?.length || l.bg) && (op < 1 || bl !== 'source-over'));
   const at = c.getTransform(), s = scaleOf(c), far = (Math.hypot(l.w, l.h) / 2 + (l.border?.w || 0) + (l.thick || 0) + 3 * blur * l.w / 1000 + (sh ? sh.dist + 2 * sh.blur : 0)) * s, mx = at.a * (l.x + l.w / 2) + at.c * (l.y + l.h / 2) + at.e, my = at.b * (l.x + l.w / 2) + at.d * (l.y + l.h / 2) + at.f;
   if (mx + far < 0 || my + far < 0 || mx - far > c.canvas.width || my - far > c.canvas.height) return; // out of view
   c.save(); c.translate(l.x + l.w / 2, l.y + l.h / 2); if (l.rot) c.rotate(l.rot * Math.PI / 180); if (l.fx || l.fy) c.scale(l.fx ? -1 : 1, l.fy ? -1 : 1);
@@ -200,7 +210,7 @@ export function autoScale(cap = 100e6) { // enough pixels that no placed photo i
 }
 export async function renderSlide(i, scale, transparent) {
   const P = S.P, x0 = i * P.W, px = new Map(), hit = P.layers.filter(l => !l.hidden && reach(l)[0] < x0 + P.W && reach(l)[1] > x0), c = mk(P.W * scale, P.H * scale), x = ctxOf(c);
-  for (const l of hit) { if (l.type === 'image' && l.src) px.set(l.id, await fullPixels(l)); const m = l.type === 'video' && l.matteAt && assets.get(l.matte); if (m) { const a = assets.get(l.src); const get = await openMatte(m.blob, l.matteAt); px.set(l.id, cutOut(mk(1, 1), a.video, await get(a.video.currentTime), a.w, a.h)); await get.close(); } }
+  for (const l of hit) { if (l.type === 'image' && l.src) px.set(l.id, await fullPixels(l)); if (l.type !== 'video' || !l.src) continue; const m = l.matteAt && assets.get(l.matte), a = assets.get(l.src); let v = a.video; if (a.burst && !isNeutral(l.dev)) { const c = mk(a.w, a.h); ctxOf(c, 'srgb').drawImage(v, 0, 0); px.set(l.id, v = await (await burstFull(l, a))(c, localTime(l, S.t))); } if (m) { const get = await openMatte(m.blob, l.matteAt); px.set(l.id, cutOut(mk(1, 1), v, await get(a.video.currentTime), a.w, a.h)); await get.close(); } }
   if (!transparent) { x.fillStyle = P.slides[i].bg; x.fillRect(0, 0, c.width, c.height); } x.scale(c.width / P.W, c.height / P.H); x.translate(-x0, 0); for (const l of hit) paintLayer(x, l, scale, { full: true, px, t: S.t });
   px.forEach(p => p.close?.()); return c;
 }
@@ -219,15 +229,15 @@ export function placeIn(o, src, fit, bg) {
 }
 export async function exportVideo({ slide, scroll, fps = 30, maxSide = 3840, size, fit, onProgress }) {
   const MB = await import('./vendor/mediabunny.min.mjs'), P = S.P, vids = videosIn(scroll ? null : slide), hold = 2.4, dur = scroll ? Math.max(P.slides.length * hold, 3) : videoLen(vids);
-  let { scale } = autoScale(); scale = size ? fitScale(size, fit) : Math.min(Math.max(scale, 1), maxSide / Math.max(P.W, P.H)); const W = Math.round(P.W * scale / 2) * 2, H = Math.round(P.H * scale / 2) * 2, c = mk(W, H), x = c.getContext('2d', { alpha: false }); x.imageSmoothingQuality = 'high'; const out_ = size ? mk(...size) : c;
+  let { scale } = autoScale(); scale = size ? fitScale(size, fit) : Math.min(Math.max(scale, 1), maxSide / Math.max(P.W, P.H), Math.sqrt(3840 * 2160 / (P.W * P.H))); /* above the pixels of 4K, H.264 encoders refuse to start */ const W = Math.round(P.W * scale / 2) * 2, H = Math.round(P.H * scale / 2) * 2, c = mk(W, H), x = c.getContext('2d', { alpha: false }); x.imageSmoothingQuality = 'high'; const out_ = size ? mk(...size) : c;
   const bitrate = Math.round(Math.min(120e6, out_.width * out_.height * fps * .22)), codec = await MB.getFirstEncodableVideoCodec(['avc', 'hevc', 'av1', 'vp9'], { width: out_.width, height: out_.height, bitrate }); if (!codec) throw Error('This PC has no video encoder available');
   const out = new MB.Output({ format: new MB.Mp4OutputFormat(), target: new MB.BufferTarget() }), vs = new MB.CanvasSource(out_, { codec, bitrate, keyFrameInterval: 1 }); out.addVideoTrack(vs, { frameRate: fps });
   const loud = vids.filter(l => !l.mute); let as, mix; if (loud.length) { mix = await mixAudio(loud, dur); if (mix && !await MB.canEncodeAudio('aac', { numberOfChannels: 2, sampleRate: 48000, bitrate: 256000 })) MB.registerAacEncoder(); const ac = mix && await MB.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: 48000, bitrate: 256000 }); if (ac) out.addAudioTrack(as = new MB.AudioBufferSource({ codec: ac, bitrate: 256000 })); }
   await out.start(); if (as) await as.add(mix); as?.close(); const n = Math.max(1, Math.round(dur * fps)), px = new Map(), feeds = [];
   for (const l of P.layers) if (l.type === 'image' && l.src && !l.hidden) px.set(l.id, await fullPixels(l));
-  for (const l of vids) { const inp = new MB.Input({ source: new MB.BlobSource(assets.get(l.src).blob), formats: MB.ALL_FORMATS }), tr = await inp.getPrimaryVideoTrack(), t0 = await tr.getFirstTimestamp(), m = l.matte && l.matteAt && assets.get(l.matte); feeds.push({ l, t0, cut: m && mk(1, 1), matte: m && await openMatte(m.blob, l.matteAt), it: new MB.CanvasSink(tr, { poolSize: 2 }).canvasesAtTimestamps((function* () { for (let i = 0; i < n; i++) yield t0 + localTime(l, i / fps); })()) }); }
+  for (const l of vids) { const inp = new MB.Input({ source: new MB.BlobSource(assets.get(l.src).blob), formats: MB.ALL_FORMATS }), tr = await inp.getPrimaryVideoTrack(), t0 = await tr.getFirstTimestamp(), m = l.matte && l.matteAt && assets.get(l.matte); feeds.push({ l, t0, look: assets.get(l.src).burst && !isNeutral(l.dev) && await burstFull(l, assets.get(l.src)), cut: m && mk(1, 1), matte: m && await openMatte(m.blob, l.matteAt), it: new MB.CanvasSink(tr, { poolSize: 2 }).canvasesAtTimestamps((function* () { for (let i = 0; i < n; i++) yield t0 + localTime(l, i / fps); })()) }); }
   for (let i = 0; i < n; i++) {
-    const t = i / fps; for (const f of feeds) { const r = (await f.it.next()).value; if (r) px.set(f.l.id, f.matte ? cutOut(f.cut, r.canvas, await f.matte(r.timestamp - f.t0), r.canvas.width, r.canvas.height) : r.canvas); }
+    const t = i / fps; for (const f of feeds) { const r = (await f.it.next()).value; if (!r) continue; const v = f.look ? await f.look(r.canvas, r.timestamp - f.t0) : r.canvas; px.set(f.l.id, f.matte ? cutOut(f.cut, v, await f.matte(r.timestamp - f.t0), r.canvas.width, r.canvas.height) : v); }
     const e = q => q * q * (3 - 2 * q), u = Math.min(P.slides.length - 1, Math.max(0, t / dur * P.slides.length - .5)), at = scroll ? (Math.floor(u) + e(u % 1)) * P.W : slide * P.W;
     x.setTransform(W / P.W, 0, 0, H / P.H, -at * W / P.W, 0); paintSlides(x, W / P.W, { full: true, px, t }); if (size) placeIn(out_, c, fit, P.slides[scroll ? Math.round(at / P.W) : slide].bg); await vs.add(t, 1 / fps); if (i % 5 === 0) onProgress?.(i / n);
   }

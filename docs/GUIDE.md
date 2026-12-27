@@ -30,7 +30,7 @@ Pick a size, type your own, or start from a template: Full frame, Print, Pair an
 
 - The two **+** buttons at the ends of the slide strip add a slide to the left or right. A project holds up to 20.
 - Duplicate or delete a slide from the same strip.
-- With nothing selected, the right panel holds the slide's background colour and the project size. **Use on all slides** copies the background to every slide.
+- With nothing selected, the right panel holds the slide's background and the project size. Pick a colour, type a hex code or use one of the eight quick colours. **Use on all slides** copies the background to every slide.
 - The project saves itself. **All projects** takes you back to the start screen.
 
 ### Move a project to another PC
@@ -50,8 +50,9 @@ Add things with the buttons on the left: media, text, shapes, frames, drawing, s
 - Drag to move. A layer snaps to the slide's edges and centre; hold `Alt` to place it freely.
 - Drag a corner to resize and the handle with the arrow to turn. The angle snaps every 15 degrees; hold `Shift` to always snap.
 - Hold `Shift` and click to select more than one layer.
-- **Arrange** holds the exact position, size, angle, order and alignment.
-- **Style** holds opacity, 16 blend modes, corners, border and shadow. Pick a border colour and the border switches on.
+- **Arrange** holds the exact position, size, angle, order and alignment. You can also drag the layer in the small slide there. Numbers take a comma or a point, and the up and down keys change them by 1, or by 10 with `Shift`.
+- The lock at the top of the panel keeps a layer as it is until you unlock it.
+- **Style** holds opacity, 16 blend modes, corners, border and shadow. Pick a border colour and the border switches on. The strip below the border choices shows how its line looks. For photos and videos, a preview at the top of the tab shows every change.
 - The **Layers** panel lists everything on the canvas. Hide, lock or reorder from there.
 
 ## Frames, crop and panorama
@@ -76,7 +77,7 @@ Select a photo and open the **Colour** tab. The controls come from LightCraft.
 | Curve | One curve for all colours, one each for red, green and blue. Click to add a point, double-click to remove one |
 | Detail and effects | Texture, clarity, dehaze, sharpen, reduce noise, vignette, grain, blur |
 
-A look sets the sliders, so you can change any of them afterwards. Hold **Before** to see the photo without colour changes. **Copy** and **Paste** move the colour from one photo to another.
+A look sets the sliders, so you can change any of them afterwards. **Before** shows the photo without colour changes until you click it again or change something. **Copy** and **Paste** move the colour from one photo to another.
 
 For videos the tab has the basic controls only.
 
@@ -113,6 +114,7 @@ The photo file itself never changes. Cut-outs are stored as a separate mask.
 
 Select a video and open the **Video** tab.
 
+- Click the round button on a paused video to play it. While it plays, move the mouse over the video and the button comes back to pause it. You can also use the small picture of the video at the top of the right panel, or press `Space`. The slider under the slides moves through the time. The app remembers your choice: if you left it playing, videos also play when you open a project. Bursts play by themselves until you pause.
 - **Split at the playhead** cuts a part in two where playback stands.
 - Each part has a start, an end and a speed. **Earlier** and **Later** change the order. **Delete** removes a part; the file stays whole.
 - **Speed** plays a part at 75, 50 or 25 percent. The sound slows down with it. Slow motion repeats the frames that are there, so video filmed at 60 or 120 frames per second looks smoothest.
@@ -128,7 +130,7 @@ Processing goes through the clip frame by frame and can take longer than the cli
 3. Set how many photos play per second and how often the burst repeats. The preview shows it at that speed.
 4. Press **Make video**.
 
-The video takes the photo's place, with the same crop, frame and colours. From there it is a normal clip: trim it, slow it down, put text over it, and export the slide as video.
+The video takes the photo's place, with the same crop, frame and colours. From there it is a normal clip: trim it, put text over it, and export the slide as video. In the **Video** tab, **Photos per second** makes the burst faster or slower at any time, from 2 to 30. A burst also has the **Colour** tab, with the same looks and sliders as a photo. Every photo in it gets the same change.
 
 Photos play in the order of their file names, which is how cameras number a burst. If the photo on the slide does not belong to the burst, untick **Include the photo already on the slide**. `Ctrl+Z` brings the photo back.
 
@@ -161,7 +163,7 @@ Photocutera does not post for you, and Instagram may compress the files again.
 | Key | What it does |
 |---|---|
 | `Space` | Play or pause. Hold it and drag to move around |
-| `Ctrl` + wheel | Zoom |
+| `Ctrl` + wheel | Zoom. The top bar has buttons for it too; click the percentage to go back to 60% |
 | `Ctrl+0` | Fit to window |
 | `Left`, `Right` | Previous or next slide when nothing is selected |
 | Arrow keys | Move the selected layer by 1 pixel, or 10 with `Shift` |

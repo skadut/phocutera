@@ -1,8 +1,10 @@
 {
   "name": "Photocutera",
   "identifier": "com.photocutera.app",
-  "version": "0.5.0",
+  "version": "0.6.2",
+  "publisher": "skadut",
   "icon": "icon.png",
   "out": "dist",
-  "resources": ["licences"]
+  "resources": ["licences"],
+  "windows": { "installerInclude": "scripts/installer.nsh" }
 }
