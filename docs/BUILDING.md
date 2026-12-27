@@ -13,7 +13,7 @@ npm test
 npm run pack
 ```
 
-`npm start` builds the app without an installer and opens it. `npm test` covers storage, clip parts, bursts, mask maths and white balance. `npm run pack` writes the app and `photocutera-setup-<version>-amd64.exe` to `dist/`. The first time, it downloads NSIS, the tool that makes the installer.
+`npm start` builds the app without an installer and opens it. `npm test` covers storage, clip parts, bursts, mask maths and white balance. `npm run pack` writes the app and `photocutera-setup-<version>-amd64.exe` to `dist/windows-amd64/`. The first time, it downloads NSIS, the tool that makes the installer.
 
 Node.js is only needed for building: npm brings the AI libraries and the browser modules. The finished app does not contain it.
 

@@ -277,14 +277,44 @@ Times are from a laptop with an Intel Core Ultra 7 265U and its built-in graphic
 
 You need Windows 10 or 11.
 
-1. Run `photocutera-setup-0.4.0-amd64.exe`. It installs for your user only and does not ask for administrator rights.
-2. Open Photocutera from the Start menu. To keep it on the taskbar, right-click its icon there and choose **Pin to taskbar**.
-3. Pick a size or a template.
-4. Drop your photos and videos in, and press `Ctrl+E` when you want to export.
+### 1. Download and install
 
-No installer yet? [Building](docs/BUILDING.md) shows how to make it from this repository.
+1. Download [`photocutera-setup-0.4.0-amd64.exe`](https://github.com/skadut/phocutera/releases/download/v0.4.0/photocutera-setup-0.4.0-amd64.exe) (28 MB). All versions are on the [Releases page](https://github.com/skadut/phocutera/releases).
+2. Double-click it in your Downloads folder. It installs for your user only and does not ask for administrator rights. The installer is not signed, so Windows may show a warning first.
+3. Open Photocutera from the Start menu. To keep it on the taskbar, right-click its icon there and choose **Pin to taskbar**.
+
+The app goes to `%LOCALAPPDATA%\Programs\Photocutera` and your projects to `%APPDATA%\Photocutera`. To remove the app, open Windows **Settings**, then **Apps**.
+
+### 2. Make your first carousel
+
+1. Pick a size or a template.
+2. Drop your photos and videos in.
+3. Press `Ctrl+E` when you want to export.
 
 AI tools download the first time you use them: 260 MB for photos, 15 MB for video backgrounds, 198 MB for captions.
+
+### Or make the installer yourself
+
+You need [Git](https://git-scm.com/downloads), [Go](https://go.dev/dl/) 1.21 or newer and [Node.js](https://nodejs.org/) 22 or newer. Run this in a terminal:
+
+```bat
+git clone https://github.com/skadut/phocutera.git
+cd phocutera
+npm install
+npm run pack
+```
+
+The result is in the `dist\windows-amd64` folder of the project:
+
+```text
+phocutera\
+  dist\
+    windows-amd64\
+      photocutera-setup-0.4.0-amd64.exe   the installer
+      Photocutera.exe                     the app without installing, needs the folders next to it
+```
+
+This folder exists only after you build. It is not part of the repository.
 
 <br>
 
