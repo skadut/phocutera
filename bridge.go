@@ -34,6 +34,7 @@ type bridge struct {
 	ai     map[string]*helper
 	mu     sync.Mutex
 	export []string // where the files of the running export go, chosen by the user
+	open   string   // the project file the user chose to open
 	up     map[string]*upload
 }
 
@@ -148,6 +149,25 @@ func (b *bridge) call(ctx context.Context, name string, r *http.Request) (any, e
 		return b.exportTo(names)
 	case "exportFile":
 		return true, b.receive(r, func(f io.Reader) error { return b.exportFile(q.Get("i"), f) })
+	case "exportProject":
+		b.mu.Lock()
+		to := b.export
+		b.mu.Unlock()
+		if len(to) != 1 {
+			return nil, errors.New("Bad request")
+		}
+		return true, b.store.SaveFile(id, to[0])
+	case "chooseProject":
+		return b.chooseProject()
+	case "openProject":
+		b.mu.Lock()
+		from := b.open
+		b.open = ""
+		b.mu.Unlock()
+		if from == "" {
+			return nil, errors.New("Bad request")
+		}
+		return b.store.OpenFile(from, time.Now())
 	case "exportDone":
 		b.mu.Lock()
 		to := b.export
@@ -250,6 +270,21 @@ func (b *bridge) exportTo(names []string) (bool, error) {
 	}
 	b.mu.Lock()
 	b.export = to
+	b.mu.Unlock()
+	return true, nil
+}
+
+func (b *bridge) chooseProject() (bool, error) {
+	p := []string{os.Getenv("PHOTOCUTERA_OPEN")}
+	if p[0] == "" {
+		var err error
+		p, err = mygo.Dialog.Open(mygo.OpenDialogOptions{Parent: b.win, Title: "Open a project file", Filters: []mygo.FileFilter{{Name: "Photocutera project", Extensions: []string{"photocutera"}}}})
+		if err != nil || len(p) == 0 {
+			return false, err
+		}
+	}
+	b.mu.Lock()
+	b.open = p[0]
 	b.mu.Unlock()
 	return true, nil
 }

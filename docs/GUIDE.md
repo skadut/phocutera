@@ -33,6 +33,14 @@ Pick a size, type your own, or start from a template: Full frame, Print, Pair an
 - With nothing selected, the right panel holds the slide's background colour and the project size. **Use on all slides** copies the background to every slide.
 - The project saves itself. **All projects** takes you back to the start screen.
 
+### Move a project to another PC
+
+1. Click **Save as file** at the top right, or press `Ctrl+Shift+S`, and choose a folder. You get one `.photocutera` file with the project, its settings and every original photo and video in it, so it is about as large as those files together.
+2. Copy that file to the other PC and install Photocutera 0.5 or newer there.
+3. On the start screen, click **Open project file** and pick it.
+
+The opened project is separate from the file: later changes do not go back into it, so save a new file when you want to move on. If the project is on that PC already, the opened one is added as a copy and nothing is overwritten.
+
 Photocutera opens JPEG, PNG, WebP and HEIC photos, including iPhone photos in Display P3 colour, and MP4, MOV and WebM videos. It has no RAW support.
 
 ## Layers
@@ -40,10 +48,10 @@ Photocutera opens JPEG, PNG, WebP and HEIC photos, including iPhone photos in Di
 Add things with the buttons on the left: media, text, shapes, frames, drawing, stickers and layers. Drop files on the canvas, or paste a picture from the clipboard.
 
 - Drag to move. A layer snaps to the slide's edges and centre; hold `Alt` to place it freely.
-- Drag a corner to resize and the round handle to turn. The angle snaps every 15 degrees; hold `Shift` to always snap.
+- Drag a corner to resize and the handle with the arrow to turn. The angle snaps every 15 degrees; hold `Shift` to always snap.
 - Hold `Shift` and click to select more than one layer.
 - **Arrange** holds the exact position, size, angle, order and alignment.
-- **Style** holds opacity, 16 blend modes, corners, border and shadow.
+- **Style** holds opacity, 16 blend modes, corners, border and shadow. Pick a border colour and the border switches on.
 - The **Layers** panel lists everything on the canvas. Hide, lock or reorder from there.
 
 ## Frames, crop and panorama
@@ -167,6 +175,7 @@ Photocutera does not post for you, and Instagram may compress the files again.
 | `Enter` | Finish cropping, erasing or drawing |
 | `Esc` | Leave the current tool, or clear the selection |
 | `Ctrl+S` | Save now |
+| `Ctrl+Shift+S` | Save the project as a file |
 | `Ctrl+E` | Export |
 
 ## Where your files are

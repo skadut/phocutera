@@ -94,7 +94,7 @@ async function pump() {
     let c = await develop(src, tag, job.dev, { draft: job.draft, nativeLong: Math.max(a.w, a.h), tint: job.tint });
     if (a.alpha) { const x = c.getContext('2d'); x.globalCompositeOperation = 'destination-in'; x.drawImage(src, 0, 0, c.width, c.height); }
     looks.set(lid, { key: job.key, draft: job.draft, c });
-    if (looks.size > 24) looks.delete(looks.keys().next().value);
+    if (looks.size > Math.max(24, S.P?.layers.length + 4)) looks.delete(looks.keys().next().value);
   } catch (e) { S.toast?.(e.message, true); looks.set(lid, { key: job.key, c: assets.get(job.src)?.proxy }); }
   busy = false; S.dirty(); if (!job.draft) S.changed(); pump();
 }
@@ -134,6 +134,13 @@ export function layoutText(l) {
 }
 
 /* ---------- drawing ---------- */
+const halves = new WeakMap(), scaleOf = c => { const m = c.getTransform(); return Math.hypot(m.a, m.b); };
+// The smallest half, quarter or eighth of a preview that still has a pixel for every screen pixel. Shrinking the 3000 px original in every frame made dragging stutter.
+function nearest(px, scale) {
+  let list = halves.get(px); if (!list) halves.set(px, list = [px]); let i = 0;
+  for (; scale <= .5 && Math.min(list[i].width, list[i].height) > 64; scale *= 2) { if (!list[++i]) { const s = list[i - 1], h = mk(s.width / 2, s.height / 2); ctxOf(h, px.getContext('2d').getContextAttributes().colorSpace).drawImage(s, 0, 0, h.width, h.height); list.push(h); } }
+  return list[i];
+}
 function outline(l) {
   if (l.mask) return shapePath(l.mask, l.w, l.h); const p = new Path2D(), r = (l.radius || [0, 0, 0, 0]).map(v => Math.min(v, l.w / 2, l.h / 2)); r.some(v => v) ? p.roundRect(0, 0, l.w, l.h, r) : p.rect(0, 0, l.w, l.h); return p;
 }
@@ -155,8 +162,8 @@ function content(c, l, q) {
   if (l.type === 'image' || l.type === 'video') {
     const a = assets.get(l.src), p = outline(l), plain = !l.mask && !l.tilt && !l.radius?.some(v => v);
     if (!a) { if (q.full) return; c.fillStyle = '#d9d7dc'; c.fill(p); c.strokeStyle = '#86828d'; c.lineWidth = Math.max(2, l.w * .012); const s = Math.min(l.w, l.h) * .09; c.beginPath(); c.moveTo(l.w / 2 - s, l.h / 2); c.lineTo(l.w / 2 + s, l.h / 2); c.moveTo(l.w / 2, l.h / 2 - s); c.lineTo(l.w / 2, l.h / 2 + s); c.stroke(); stroke(c, l, p); return; }
-    const px = q.px?.get(l.id) || (a.kind === 'video' ? videoPixels(l, a) : withMatte(lookOf(l), l)); if (!px) return;
-    const r = region(l, a), pw = px.videoWidth || px.width, k = pw / a.w, d = l.dev || {}; c.save(); if (!plain) c.clip(p);
+    let px = q.px?.get(l.id) || (a.kind === 'video' ? videoPixels(l, a) : withMatte(lookOf(l), l)); if (!px) return;
+    const r = region(l, a); if (!q.full && a.kind === 'image') px = nearest(px, scaleOf(c) * tiltZoom(l) * l.w / (r.w * px.width / a.w)); const pw = px.videoWidth || px.width, k = pw / a.w, d = l.dev || {}; c.save(); if (!plain) c.clip(p);
     if (a.kind === 'video' && l.dev) c.filter = `brightness(${Math.pow(2, d.exposure || 0)}) contrast(${1 + (d.contrast || 0) / 100}) saturate(${1 + (d.saturation || 0) / 100})`;
     if (l.tilt) { const z = tiltZoom(l); c.translate(l.w / 2, l.h / 2); c.rotate(l.tilt * Math.PI / 180); c.scale(z, z); c.translate(-l.w / 2, -l.h / 2); }
     c.drawImage(px, r.x * k, r.y * k, r.w * k, r.h * k, 0, 0, l.w, l.h); c.restore(); stroke(c, l, p); if (a.kind === 'video') caption(c, l, localTime(l, q.t ?? S.t));
@@ -173,6 +180,8 @@ function content(c, l, q) {
 export function paintLayer(c, l, k, q) {
   if (l.hidden) return; if (l.type === 'text') layoutText(l);
   const sh = l.shadow?.on ? l.shadow : null, blur = l.dev?.blur || 0, op = l.opacity ?? 1, bl = l.blend || 'source-over', group = sh || blur || ((l.border?.w || l.captions?.length || l.bg) && (op < 1 || bl !== 'source-over'));
+  const at = c.getTransform(), s = scaleOf(c), far = (Math.hypot(l.w, l.h) / 2 + (l.border?.w || 0) + (l.thick || 0) + 3 * blur * l.w / 1000 + (sh ? sh.dist + 2 * sh.blur : 0)) * s, mx = at.a * (l.x + l.w / 2) + at.c * (l.y + l.h / 2) + at.e, my = at.b * (l.x + l.w / 2) + at.d * (l.y + l.h / 2) + at.f;
+  if (mx + far < 0 || my + far < 0 || mx - far > c.canvas.width || my - far > c.canvas.height) return; // out of view
   c.save(); c.translate(l.x + l.w / 2, l.y + l.h / 2); if (l.rot) c.rotate(l.rot * Math.PI / 180); if (l.fx || l.fy) c.scale(l.fx ? -1 : 1, l.fy ? -1 : 1);
   c.globalAlpha = op; c.globalCompositeOperation = bl;
   if (group) {

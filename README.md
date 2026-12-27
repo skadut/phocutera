@@ -15,7 +15,7 @@
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-ff7a5c?style=flat-square">
   <img alt="Works offline" src="https://img.shields.io/badge/works-offline-1b1a1d?style=flat-square">
   <img alt="Colour by LightCraft" src="https://img.shields.io/badge/colour-LightCraft-1b1a1d?style=flat-square">
-  <img alt="Version 0.4 beta" src="https://img.shields.io/badge/version-0.4%20beta-1b1a1d?style=flat-square">
+  <img alt="Version 0.5 beta" src="https://img.shields.io/badge/version-0.5%20beta-1b1a1d?style=flat-square">
 </p>
 
 <p align="center">
@@ -80,6 +80,8 @@ Sixteen blend modes, borders, separate corners, shadow and opacity. Lock, hide o
 </table>
 
 **Undo covers everything.** `Ctrl+Z` takes back any change, and the project saves itself as you work.
+
+**Carry on at another PC.** **Save as file** puts the project and its original photos and videos in one `.photocutera` file. Copy it to the other PC and choose **Open project file** on the start screen.
 
 <br>
 
@@ -251,7 +253,7 @@ PNG is lossless. Video is encoded once, at a high bitrate. Photocutera saves fil
 - The internet is used only to download an AI tool, once, when you ask for it. Each file is checked against a fixed SHA-256 before use.
 - Imported files are stored exactly as they are. When no project uses a file any more, Photocutera deletes its own copy and leaves yours alone.
 
-Stored originals keep their location data. Exported slides do not contain it, but a photo you export without edits is the original file, location included.
+Stored originals keep their location data. Exported slides do not contain it, but a photo you export without edits is the original file, location included. A `.photocutera` file holds the originals too, so think about who you send it to.
 
 <br>
 
@@ -279,7 +281,7 @@ You need Windows 10 or 11.
 
 ### 1. Download and install
 
-1. Download [`photocutera-setup-0.4.0-amd64.exe`](https://github.com/skadut/phocutera/releases/download/v0.4.0/photocutera-setup-0.4.0-amd64.exe) (28 MB). All versions are on the [Releases page](https://github.com/skadut/phocutera/releases).
+1. Open the [latest release](https://github.com/skadut/phocutera/releases/latest) and download the file that starts with `photocutera-setup` (28 MB).
 2. Double-click it in your Downloads folder. It installs for your user only and does not ask for administrator rights. The installer is not signed, so Windows may show a warning first.
 3. Open Photocutera from the Start menu. To keep it on the taskbar, right-click its icon there and choose **Pin to taskbar**.
 
@@ -310,7 +312,7 @@ The result is in the `dist\windows-amd64` folder of the project:
 phocutera\
   dist\
     windows-amd64\
-      photocutera-setup-0.4.0-amd64.exe   the installer
+      photocutera-setup-0.5.0-amd64.exe   the installer
       Photocutera.exe                     the app without installing, needs the folders next to it
 ```
 

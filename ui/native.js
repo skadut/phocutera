@@ -16,6 +16,8 @@ if (window.mygo) {
     saveProject: (id, json, thumb) => get('saveProject', JSON.stringify({ json, thumb }), { id }), loadProject: id => get('loadProject', '', { id }), deleteProject: id => get('deleteProject', '', { id }), listProjects: () => get('listProjects'),
     loadStickers: () => get('loadStickers'), saveStickers: json => get('saveStickers', JSON.stringify(json)),
     exportFiles: async files => { if (!await get('exportTo', JSON.stringify(files.map(f => f.name)))) return false; for (const [i, f] of files.entries()) await send('exportFile', f.data, { i }); return get('exportDone'); },
+    saveFile: async (id, name, busy) => { if (!await get('exportTo', JSON.stringify([name]))) return false; busy(); await get('exportProject', '', { id }); return get('exportDone'); },
+    openFile: async busy => { if (!await get('chooseProject')) return null; busy(); return get('openProject'); },
     hasPack: id => get('hasPack', '', { id }), getPack: id => get('getPack', '', { id }), onPack: f => window.mygo.on('pack', f),
     ai: (kind, job, args) => JOBS[job]({ kind, job }, args),
   };

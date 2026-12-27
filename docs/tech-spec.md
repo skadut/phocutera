@@ -128,7 +128,7 @@ Full-size colour only happens on export. Photos above 12 megapixels go through t
 
 ## Project files, privacy and security
 
-Projects save automatically in the Windows user profile, under `%APPDATA%\Photocutera`.
+Projects save automatically in the Windows user profile, under `%APPDATA%\Photocutera`. **Save as file** writes a `.photocutera` file: a ZIP with `project.json`, `thumb.png` and the originals under `media/`. Opening one checks every name, size and SHA-256 first.
 
 ```text
 Photocutera/

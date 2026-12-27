@@ -17,7 +17,7 @@ npm run pack
 
 Node.js is only needed for building: npm brings the AI libraries and the browser modules. The finished app does not contain it.
 
-Three environment variables keep test runs away from your own projects: `PHOTOCUTERA_DATA` (projects and media), `PHOTOCUTERA_MODELS` (AI models) and `PHOTOCUTERA_EXPORT` (a folder that receives exports without a save dialog). To inspect the page, set `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222` and open `edge://inspect`.
+Four environment variables keep test runs away from your own projects: `PHOTOCUTERA_DATA` (projects and media), `PHOTOCUTERA_MODELS` (AI models), `PHOTOCUTERA_EXPORT` (a folder that receives exports without a save dialog) and `PHOTOCUTERA_OPEN` (the project file that **Open project file** takes, without a dialog). To inspect the page, set `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222` and open `edge://inspect`.
 
 ## Where things are
 
@@ -25,7 +25,7 @@ Three environment variables keep test runs away from your own projects: `PHOTOCU
 |---|---|
 | `main.go` | The window, made with MyGo. It shows `ui/` in WebView2, the browser engine that comes with Windows |
 | `bridge.go`, `ui/native.js` | The two ends of the connection between the interface and Go |
-| `store/` | Projects, media, model downloads. Deletes stored originals that no project, sticker or copied layer uses |
+| `store/` | Projects, media, project files, model downloads. Deletes stored originals that no project, sticker or copied layer uses |
 | `mygo.json` | Name, version, icon and installer settings |
 | `ui/app.js` | The interface |
 | `ui/core.js` | Project model, drawing, export |

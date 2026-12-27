@@ -164,33 +164,8 @@ func (s Store) usedIDs(keep []string) (map[string]bool, error) {
 		if err != nil {
 			return nil, err
 		}
-		var p any
-		if err := json.Unmarshal(b, &p); err != nil {
+		if err := projectRefs(b, used); err != nil {
 			return nil, err
-		}
-		m, ok := p.(map[string]any)
-		if !ok {
-			return nil, errBad
-		}
-		layers, ok := m["layers"].([]any)
-		if !ok {
-			return nil, errBad
-		}
-		if files, has := m["files"]; has {
-			fa, ok := files.([]any)
-			if !ok {
-				return nil, errBad
-			}
-			for _, x := range fa {
-				if err := addRefs(used, x, "id"); err != nil {
-					return nil, err
-				}
-			}
-		}
-		for _, l := range layers {
-			if err := addRefs(used, l, "src", "matte"); err != nil {
-				return nil, err
-			}
 		}
 	}
 	var st any = []any{}
@@ -211,6 +186,39 @@ func (s Store) usedIDs(keep []string) (map[string]bool, error) {
 		}
 	}
 	return used, nil
+}
+
+// projectRefs adds the media ids that one project names.
+func projectRefs(b []byte, used map[string]bool) error {
+	var p any
+	if err := json.Unmarshal(b, &p); err != nil {
+		return err
+	}
+	m, ok := p.(map[string]any)
+	if !ok {
+		return errBad
+	}
+	layers, ok := m["layers"].([]any)
+	if !ok {
+		return errBad
+	}
+	if files, has := m["files"]; has {
+		fa, ok := files.([]any)
+		if !ok {
+			return errBad
+		}
+		for _, x := range fa {
+			if err := addRefs(used, x, "id"); err != nil {
+				return err
+			}
+		}
+	}
+	for _, l := range layers {
+		if err := addRefs(used, l, "src", "matte"); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // addRefs adds the string values of keys in v. A null entry is an error, as it was for the JS version.
@@ -243,8 +251,12 @@ func (s Store) SaveProject(id, data, thumb string) error {
 	if err != nil {
 		return err
 	}
+	return s.writeProject(id, []byte(data), png)
+}
+
+func (s Store) writeProject(id string, data, png []byte) error {
 	dir := filepath.Join(s.Dir, "projects")
-	if err := writeAtomic(filepath.Join(dir, id+".json"), strings.NewReader(data)); err != nil {
+	if err := writeAtomic(filepath.Join(dir, id+".json"), bytes.NewReader(data)); err != nil {
 		return err
 	}
 	return writeAtomic(filepath.Join(dir, id+".png"), bytes.NewReader(png))
