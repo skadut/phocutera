@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data:; worker-src 'self' blob:">
+<title>Photocutera</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home"></main>
+<div id="app" hidden>
+  <header id="top"></header>
+  <nav id="rail" aria-label="Add and tools"></nav>
+  <aside id="fly" hidden></aside>
+  <section id="stage"><canvas id="cv" tabindex="0" aria-label="Canvas"></canvas><div id="modebar" hidden></div><div id="hint"></div></section>
+  <aside id="insp" aria-label="Properties"></aside>
+  <footer id="strip"></footer>
+</div>
+<div id="toast" role="status"></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="pick" multiple hidden>
+<script src="native.js"></script>
+<script type="module" src="app.js"></script>
+<!-- Mask videos store transparency as grey. Slightly stretched, because video black and white are rarely exactly 0 and 255. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="grey-to-alpha" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1.05 0 0 0 -.0247"/></filter></svg>
+</body>
+</html>

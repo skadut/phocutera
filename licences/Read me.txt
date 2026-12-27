@@ -1,0 +1,7 @@
+Photocutera uses these open-source parts:
+LightCraft develop pipeline (MIT or Apache 2.0), MyGo (MIT), purego (Apache 2.0), Go (BSD), ONNX Runtime (MIT),
+sherpa-onnx (Apache 2.0), Mediabunny and its AAC encoder (MPL 2.0), libheif (LGPL 3.0),
+fonts from Fontsource (SIL Open Font License 1.1).
+AI models, downloaded on first use: ISNet general use (Apache 2.0), LaMa (Apache 2.0; trained on Places365, whose photos have
+non-commercial terms), Whisper base (MIT), Silero VAD (MIT),
+Robust Video Matting (GPL 3.0; fine for personal use, but check its terms before giving Photocutera to anyone else).

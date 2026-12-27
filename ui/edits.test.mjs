@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { partsOf, length, locate, split, spans, schedule, inOrder } from './clips.js';
+import { newMask, toMasks, active, handles, move, labOf } from './masks.js';
+import { autoWhite, whiteBalance, colourOps, mixerStage, gradingStage } from './engine/colour.js';
+const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
+
+test('parts play back to back and loop', () => {
+  assert.deepEqual(partsOf({ in: 1 }, 9), [{ in: 1, out: 9 }]);
+  const p = [{ in: 10, out: 12 }, { in: 3, out: 4 }]; near(length(p), 3);
+  assert.deepEqual(locate(p, 0), { i: 0, at: 10, speed: 1 }); assert.deepEqual(locate(p, 2.5), { i: 1, at: 3.5, speed: 1 }); near(locate(p, 3.5).at, 10.5);
+});
+test('a split keeps every frame in place', () => {
+  const p = [{ in: 2, out: 8 }], q = split(p, 2.5); assert.deepEqual(q, [{ in: 2, out: 4.5 }, { in: 4.5, out: 8 }]);
+  for (let t = 0; t < 6; t += .1) near(locate(p, t).at, locate(q, t).at); assert.equal(split(p, .02), null);
+});
+test('captions follow reordered parts, and vanish with deleted ones', () => {
+  const p = [{ in: 5, out: 7 }, { in: 0, out: 2 }]; assert.deepEqual(spans(p, 1, 6), [{ t0: 0, t1: 1 }, { t0: 3, t1: 4 }]); assert.deepEqual(spans(p, 3, 4), []);
+});
+test('sound covers the whole length', () => {
+  const s = schedule([{ in: 5, out: 7 }, { in: 0, out: 1 }], 4); assert.deepEqual(s, [{ at: 0, offset: 5, len: 2, rate: 1 }, { at: 2, offset: 0, len: 1, rate: 1 }, { at: 3, offset: 5, len: 1, rate: 1 }]);
+});
+test('only masks that change something reach the engine', () => {
+  const m = newMask('brush'); assert.equal(active(m), false); m.adj.exposure = 1; assert.equal(active(m), false); m.strokes.push({ pts: [.1, .2, .3, .4], size: .05, feather: 50 });
+  const [o] = toMasks([m]); assert.deepEqual(o.components[0].shape.strokes[0].points, [{ x: .1, y: .2 }, { x: .3, y: .4 }]); assert.equal(o.adjust.exposure, 1); assert.equal(o.on_photo, true);
+  assert.equal(toMasks([{ ...m, on: false }]).length, 0); assert.equal(newMask('tone', [m]).id, 2);
+});
+test('grey has no hue, and dragging a handle keeps the centre', () => {
+  const [, a, b] = labOf([128, 128, 128]); near(a, 0, 1e-3); near(b, 0, 1e-3);
+  const m = newMask('radial'), was = structuredClone(m); move(m, 'rx', handles(m, 400, 200).rx, [360, 100], 400, 200, was); near(m.rx, .4); assert.deepEqual(m.c, was.c);
+  move(m, null, [0, 0], [40, 20], 400, 200, was); near(m.c[0], .6); near(m.c[1], .6);
+});
+test('a slow part takes longer, and picture, sound and captions agree', () => {
+  const p = [{ in: 0, out: 2 }, { in: 2, out: 4, speed: .5 }, { in: 4, out: 5 }]; near(length(p), 7);
+  assert.deepEqual(locate(p, 4), { i: 1, at: 3, speed: .5 }); near(locate(p, 6.5).at, 4.5); assert.deepEqual(spans(p, 3, 4), [{ t0: 4, t1: 6 }]);
+  assert.deepEqual(schedule(p, 7)[1], { at: 2, offset: 2, len: 2, rate: .5 }); assert.deepEqual(split(p, 4).slice(1, 3), [{ in: 2, out: 3, speed: .5 }, { in: 3, out: 4, speed: .5 }]);
+});
+test('automatic white balance removes a cast, and neutral settings change nothing', () => {
+  for (const cast of [[.30, .22, .12], [.14, .2, .32], [.2, .2, .2]]) {
+    const wb = autoWhite(Float32Array.from({ length: 300 }, (_, i) => cast[i % 3] * (1 + (i / 3 | 0) / 100))), m = whiteBalance({ wb: { mode: 'custom', ...wb } }) || [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    const c = [0, 3, 6].map(r => m[r] * cast[0] + m[r + 1] * cast[1] + m[r + 2] * cast[2]); assert.ok(Math.max(...c) / Math.min(...c) < 1.03, `${cast} became ${c}`);
+  }
+  assert.equal(whiteBalance({ wb: { mode: 'custom', temp: 6500, tint: 0 } }), null); assert.equal(colourOps({}).identity, true); assert.equal(mixerStage({}), null); assert.equal(gradingStage({}), null);
+});
+test('burst photos play in the order they were taken', () => {
+  const names = l => inOrder(l.map(name => ({ name }))).map(f => f.name);
+  assert.deepEqual(names(['IMG_10.JPG', 'IMG_9.jpg', 'IMG_11.jpg']), ['IMG_9.jpg', 'IMG_10.JPG', 'IMG_11.jpg']); assert.deepEqual(names(['a(2).jpg', 'a(10).jpg', 'a.jpg']), ['a.jpg', 'a(2).jpg', 'a(10).jpg']);
+});

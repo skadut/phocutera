@@ -1,0 +1,35 @@
+{
+  "name": "photocutera",
+  "version": "0.4.0",
+  "description": "Photo and video collage editor",
+  "scripts": {
+    "start": "npm run libs && go tool mygo build -skip-installer && dist\\windows-amd64\\Photocutera.exe",
+    "test": "node --test ui/edits.test.mjs && go test ./...",
+    "libs": "node scripts/libs.mjs",
+    "pack": "npm run libs && go tool mygo build"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "onnxruntime-node": "^1.31.1",
+    "sherpa-onnx-node": "^2.0.4"
+  },
+  "devDependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/archivo-black": "^5.3.1",
+    "@fontsource/bebas-neue": "^5.3.1",
+    "@fontsource/caveat": "^5.3.1",
+    "@fontsource/dm-serif-display": "^5.3.1",
+    "@fontsource/instrument-sans": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/pacifico": "^5.3.1",
+    "@fontsource/playfair-display": "^5.3.1",
+    "@fontsource/poppins": "^5.3.1",
+    "@fontsource/space-mono": "^5.3.1",
+    "@mediabunny/aac-encoder": "^1.66.8",
+    "esbuild": "^0.28.2",
+    "libheif-js": "^1.23.7",
+    "mediabunny": "^1.66.8"
+  },
+  "productName": "Photocutera",
+  "private": true
+}

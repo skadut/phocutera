@@ -1,0 +1,196 @@
+# Photocutera guide
+
+Every feature, all shortcuts, and what to do when something goes wrong. For a quick look at the app, see the [README](../README.md).
+
+- [Projects and slides](#projects-and-slides)
+- [Layers](#layers)
+- [Frames, crop and panorama](#frames-crop-and-panorama)
+- [Colour](#colour)
+- [Masks](#masks)
+- [Cut things out](#cut-things-out)
+- [Video](#video)
+- [Captions](#captions)
+- [Export](#export)
+- [Shortcuts](#shortcuts)
+- [Where your files are](#where-your-files-are)
+- [When something goes wrong](#when-something-goes-wrong)
+- [Licences](#licences)
+
+## Projects and slides
+
+Pick a size, type your own, or start from a template: Full frame, Print, Pair and three more. You can also drop photos on the start screen, which opens a new 1080 × 1350 project.
+
+| Size | Pixels |
+|---|---|
+| Portrait, 4:5 | 1080 × 1350 |
+| Portrait, 3:4 | 1080 × 1440 |
+| Story, 9:16 | 1080 × 1920 |
+| Square, 1:1 | 1080 × 1080 |
+| Landscape, 1.91:1 | 1080 × 566 |
+
+- The two **+** buttons at the ends of the slide strip add a slide to the left or right. A project holds up to 20.
+- Duplicate or delete a slide from the same strip.
+- With nothing selected, the right panel holds the slide's background colour and the project size. **Use on all slides** copies the background to every slide.
+- The project saves itself. **All projects** takes you back to the start screen.
+
+Photocutera opens JPEG, PNG, WebP and HEIC photos, including iPhone photos in Display P3 colour, and MP4, MOV and WebM videos. It has no RAW support.
+
+## Layers
+
+Add things with the buttons on the left: media, text, shapes, frames, drawing, stickers and layers. Drop files on the canvas, or paste a picture from the clipboard.
+
+- Drag to move. A layer snaps to the slide's edges and centre; hold `Alt` to place it freely.
+- Drag a corner to resize and the round handle to turn. The angle snaps every 15 degrees; hold `Shift` to always snap.
+- Hold `Shift` and click to select more than one layer.
+- **Arrange** holds the exact position, size, angle, order and alignment.
+- **Style** holds opacity, 16 blend modes, corners, border and shadow.
+- The **Layers** panel lists everything on the canvas. Hide, lock or reorder from there.
+
+## Frames, crop and panorama
+
+A frame is an empty place for a photo or video. **Frames and grids** fills a slide with a grid, with sliders for the gap and margin. Select a frame, then add or drop a file into it.
+
+Double-click a photo, or press **Crop**, to move and zoom it inside its frame. **Straighten** turns it by a few degrees and keeps the frame filled.
+
+**Panorama** spreads one photo across several slides.
+
+## Colour
+
+Select a photo and open the **Colour** tab. The controls come from LightCraft.
+
+| Group | What is in it |
+|---|---|
+| Looks | Nine starting points, then eight cinematic ones: Blockbuster, Night city, Desert, Thriller, Film print, Romance, Deep space, Noir |
+| White balance | Temperature and tint, or **Automatic** |
+| Light | Exposure, contrast, highlights, shadows, whites, blacks |
+| Colour balance | One wheel each for shadows, midtones and highlights, and one for everything |
+| Colour mixer | Colour, saturation and brightness of eight colours, one by one |
+| Curve | One curve for all colours, one each for red, green and blue. Click to add a point, double-click to remove one |
+| Detail and effects | Texture, clarity, dehaze, sharpen, reduce noise, vignette, grain, blur |
+
+A look sets the sliders, so you can change any of them afterwards. Hold **Before** to see the photo without colour changes. **Copy** and **Paste** move the colour from one photo to another.
+
+For videos the tab has the basic controls only.
+
+## Masks
+
+A mask changes the colour of one part of a photo. Open the **Masks** tab and add one:
+
+| Mask | How it works |
+|---|---|
+| Brush | Paint on the photo. Set size and feather, and switch to **Erase** to correct it |
+| Linear gradient | Full effect at the solid line, none at the dashed one. Drag either line, or drag the photo to move both |
+| Radial gradient | An oval. Drag the edge to resize, drag inside to move. Sliders set angle and feather |
+| Brightness range | Selects by brightness. Set the darkest and brightest value, and how soft the change is |
+| Colour range | Click a colour in the photo, up to five of them, and set the range |
+
+The mask shows in red until you change a slider. Tick **Show the mask in red** to see it again. **Follow edges** pulls it onto the outlines in the photo, **Invert** swaps inside and outside, and **Amount** weakens the whole effect.
+
+A photo can have several masks. Turn one off to compare. Masks work on photos, not on videos.
+
+## Cut things out
+
+Open the **Retouch** tab for a photo.
+
+- **Remove background** finds the subject. **Bring back the full photo** undoes it at any time.
+- **Remove object**: paint over it and press **Remove**. Small areas give the best result.
+- **Split into subject and background** makes two layers, so text can go between them.
+- **Cut out by hand**: draw around what you want to keep.
+- **Erase and restore** corrects the edge with a brush.
+- **Save as sticker** keeps a cut-out for other projects. Find it under **Stickers**.
+
+The photo file itself never changes. Cut-outs are stored as a separate mask.
+
+## Video
+
+Select a video and open the **Video** tab.
+
+- **Split at the playhead** cuts a part in two where playback stands.
+- Each part has a start, an end and a speed. **Earlier** and **Later** change the order. **Delete** removes a part; the file stays whole.
+- **Speed** plays a part at 75, 50 or 25 percent. The sound slows down with it. Slow motion repeats the frames that are there, so video filmed at 60 or 120 frames per second looks smoothest.
+- **Mute** turns the sound off.
+- **Remove background** keeps people and removes the rest, for the parts of the clip you use. If you later move a part's start or end outside what was processed, the tab says so and offers **Process again**.
+
+Processing goes through the clip frame by frame and can take longer than the clip lasts. You can cancel it; the video stays as it was.
+
+### Turn a photo burst into a video
+
+1. Put one photo of the burst on a slide and click it.
+2. In the **Arrange** tab, press **Make burst into video** and pick the other photos.
+3. Set how many photos play per second and how often the burst repeats. The preview shows it at that speed.
+4. Press **Make video**.
+
+The video takes the photo's place, with the same crop, frame and colours. From there it is a normal clip: trim it, slow it down, put text over it, and export the slide as video.
+
+Photos play in the order of their file names, which is how cameras number a burst. If the photo on the slide does not belong to the burst, untick **Include the photo already on the slide**. `Ctrl+Z` brings the photo back.
+
+## Captions
+
+Under **Captions** in the Video tab, choose the spoken language or leave it on **Detect**, then press **Create from speech**. The first use downloads the speech model.
+
+Correct the text and the times of each line, or add lines yourself. Captions follow their part when you move, trim or slow it. **Save SRT** writes a subtitle file. Always read the result before you publish it.
+
+## Export
+
+Press **Export** or `Ctrl+E`.
+
+| Where it goes | What you get |
+|---|---|
+| Any use | The slide size you choose. **Full quality** raises it until no photo is reduced |
+| Instagram post | 1080 pixels wide, at the slide's own shape when Instagram accepts it, otherwise 1080 × 1350 |
+| Instagram story | 1080 × 1920 |
+
+When the slide has a different shape than the target, **Around the slide** decides what fills the rest: a blurred copy of the slide, the slide's colour, or nothing because the slide is cropped to fill. **Previous** and **Next** show each slide as it will be posted.
+
+- **Images** saves one PNG or JPEG per slide. PNG can keep a transparent background.
+- **Video where a slide has one** saves MP4 for slides with video and images for the others.
+- **Scrolling video** films the whole carousel as one moving shot.
+
+Photocutera does not post for you, and Instagram may compress the files again.
+
+## Shortcuts
+
+| Key | What it does |
+|---|---|
+| `Space` | Play or pause. Hold it and drag to move around |
+| `Ctrl` + wheel | Zoom |
+| `Ctrl+0` | Fit to window |
+| `Left`, `Right` | Previous or next slide when nothing is selected |
+| Arrow keys | Move the selected layer by 1 pixel, or 10 with `Shift` |
+| `Ctrl+Z` | Undo |
+| `Ctrl+Y` or `Ctrl+Shift+Z` | Redo |
+| `Ctrl+C`, `Ctrl+V` | Copy and paste layers |
+| `Ctrl+D` | Duplicate |
+| `Ctrl+A` | Select all unlocked layers |
+| `[` and `]` | Move a layer down or up |
+| `Delete` | Delete the layer, or the mask you are editing |
+| `Enter` | Finish cropping, erasing or drawing |
+| `Esc` | Leave the current tool, or clear the selection |
+| `Ctrl+S` | Save now |
+| `Ctrl+E` | Export |
+
+## Where your files are
+
+Imported files are copied byte for byte into Photocutera's data folder, `%APPDATA%\Photocutera`. Your own files are never touched. When no project uses a copy any more, Photocutera deletes it the next time you are on the start screen.
+
+AI models go into the same place after the first download, so everything works offline from then on.
+
+## When something goes wrong
+
+**A tool asks to download something.** That is the AI model for that tool. It happens once.
+
+**The app says the colour tools need a graphics card that supports WebGPU.** Update the graphics driver and start Photocutera again. Everything except the colour tools and masks keeps working.
+
+**A video does not open or stays black.** iPhone videos in HEVC need support from your graphics hardware. Convert the video to H.264 MP4 and import it again.
+
+**The background of a video is patchy.** The model only knows people. A crowd far behind them, and things held at arm's length, are the usual trouble. A clip with the person closer to the camera works better.
+
+**Slow motion looks jerky.** The video was probably filmed at 24 or 30 frames per second. Use 75 percent, or film at 60 or 120.
+
+**The export window says photos will be reduced.** The size you chose is smaller than the photo. Choose **Full quality**, or export that photo alone from the Retouch tab.
+
+**The colours look different on Instagram.** When a slide has a Display P3 photo, such as one from an iPhone, Photocutera keeps those colours in the export. Instagram converts and compresses what you upload.
+
+## Licences
+
+Every open-source part and AI model is listed in [licences/Read me.txt](../licences/Read%20me.txt). Two need attention before you share the app: the video background model is GPL 3.0, and the photos the object removal model learned from have non-commercial terms.

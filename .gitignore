@@ -1,0 +1,7 @@
+node_modules/
+dist/
+# 196 MB build archive, over GitHub's 100 MB file limit
+handover/
+.taste-skill/
+# AI libraries, copied from node_modules by npm run libs
+resources/
