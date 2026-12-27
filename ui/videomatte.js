@@ -40,7 +40,7 @@ export function cutOut(into, frame, matte, w, h) { if (into.width !== w || into.
 // Preview: every frame the player shows is copied, masked, then shown, so picture and mask always belong together.
 const live = new Map();
 export function preview(l, video, matte, changed) {
-  const key = l.src + l.matte, now = performance.now(); let s = live.get(key); if (s?.video === video) { s.used = now; return s.shown; } s?.close();
+  const key = l.id + l.src + l.matte, now = performance.now(); let s = live.get(key); if (s?.video === video) { s.used = now; return s.shown; } s?.close();
   for (const [k, old] of live) if (now - old.used > 5000 && k !== key) { old.close(); live.delete(k); }
   live.set(key, s = { video, used: now, shown: null }); const at = l.matteAt, get = openMatte(matte.blob, at); let raw = canvas(1, 1), spare = canvas(1, 1), busy = false, again = false; s.close = () => { s.stop = true; get.then(g => g.close()); };
   const show = async t => {

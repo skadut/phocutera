@@ -136,13 +136,15 @@ func (b *bridge) call(ctx context.Context, name string, r *http.Request) (any, e
 	case "listProjects":
 		return b.store.ListProjects(), nil
 	case "loadStickers":
-		return b.store.LoadStickers()
-	case "saveStickers":
+		return b.store.LoadList("stickers.json")
+	case "loadPresets":
+		return b.store.LoadList("presets.json")
+	case "saveStickers", "savePresets":
 		var s string
 		if err := body(&s); err != nil {
 			return nil, err
 		}
-		return true, b.store.SaveStickers(s)
+		return true, b.store.SaveList(map[string]string{"saveStickers": "stickers.json", "savePresets": "presets.json"}[name], s)
 	case "exportTo":
 		var names []string
 		if err := body(&names); err != nil {

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { partsOf, length, locate, split, pace, spans, schedule, inOrder, period } from './clips.js';
+import { readPreset, writePreset } from './preset.js';
 import { newMask, toMasks, active, handles, move, labOf } from './masks.js';
 import { autoWhite, whiteBalance, colourOps, mixerStage, gradingStage } from './engine/colour.js';
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
@@ -37,6 +38,13 @@ test('a slow part takes longer, and picture, sound and captions agree', () => {
 });
 test('another speed keeps the picture that is on screen', () => {
   const p = [{ in: 0, out: 2 }, { in: 2, out: 4 }], a = pace(p, 0, .5, 1), b = pace(p, 0, 2, 3); near(a.t, 2); near(length(a.parts), 6); near(b.t, 2); near(locate(b.parts, b.t).at, 3); near(locate(a.parts, pace(p, 0, .5, 5).t).at, 1); assert.equal(p[0].speed, undefined);
+});
+test('a Lightroom preset is read, and written back the same', () => {
+  assert.equal(readPreset(writePreset('', { exposure: 1 }), 'Site.com-Moody_02.xmp').name, 'Moody_02');
+  const d = { exposure: .5, contrast: -23, temp: 9.1, tint: -4, sharpen: 40, balance: -10, mix: { green: { hue: -37, sat: -39, lum: 100 } }, wheels: { highlights: { hue: 17, sat: 20, lum: 0 } }, blending: 100, curve: { master: [[0, .1], [.4, .4], [1, .9]] } }, x = writePreset('A & "B"', d), r = readPreset(x), again = JSON.parse(JSON.stringify(r.dev), (k, v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v);
+  assert.equal(r.name, 'A & "B"'); assert.deepEqual(r.left, []); assert.deepEqual(again, d);
+  const put = s => x.replace('crs:PresetType', `${s} crs:PresetType`).replace(/crs:(WhiteBalance|IncrementalT\w+)="[^"]*"/g, ''); assert.deepEqual(readPreset(put('crs:Temperature="4000" crs:RedHue="+5"')).left, ['white balance', 'camera calibration']);
+  assert.equal(readPreset(put('crs:ParametricShadows="+40"')).dev.curve.master.length, 13); assert.throws(() => readPreset('<html>')); assert.throws(() => readPreset('camera-raw-settings'));
 });
 test('automatic white balance removes a cast, and neutral settings change nothing', () => {
   for (const cast of [[.30, .22, .12], [.14, .2, .32], [.2, .2, .2]]) {

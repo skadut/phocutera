@@ -342,16 +342,17 @@ func (s Store) readProject(file string) (Project, error) {
 	}, nil
 }
 
-func (s Store) LoadStickers() (string, error) {
-	b, err := os.ReadFile(filepath.Join(s.Dir, "stickers.json"))
+// LoadList reads one of the app's own lists, such as stickers.json. A list never saved is empty.
+func (s Store) LoadList(file string) (string, error) {
+	b, err := os.ReadFile(filepath.Join(s.Dir, file))
 	if errors.Is(err, fs.ErrNotExist) {
 		return "[]", nil
 	}
 	return string(b), err
 }
 
-func (s Store) SaveStickers(data string) error {
-	return writeAtomic(filepath.Join(s.Dir, "stickers.json"), strings.NewReader(data))
+func (s Store) SaveList(file, data string) error {
+	return writeAtomic(filepath.Join(s.Dir, file), strings.NewReader(data))
 }
 
 // FreeName returns the first path in dir that is free: name, then "name (1).ext", "name (2).ext", ...

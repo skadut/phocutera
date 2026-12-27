@@ -6,7 +6,7 @@ import { openMatte, cutOut, preview } from './videomatte.js';
 import { burstLook, burstFull, burstRate } from './burstlook.js';
 export const uid = () => Math.random().toString(36).slice(2, 10);
 export const native = window.pc || null;                      // see native.js; absent when the page is opened in a browser
-export const S = { P: null, sel: [], t: 0, playing: false, mode: null, dirty: () => { }, changed: () => { } };
+export const S = { P: null, sel: [], t: null, mode: null, dirty: () => { }, changed: () => { } };
 export const assets = new Map();
 const PROXY = 3000, DRAFT = 1400;
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
@@ -38,9 +38,9 @@ export async function addAsset(blob, name = '', known) {
   const a = { id, blob, name, ext, size: u8.length };
   a.heic = isHeic(u8); const vid = !a.heic && (/^(mp4|mov|webm|m4v|mkv)$/.test(ext) || blob.type.startsWith('video/'));
   if (vid) {
-    a.kind = 'video'; const v = a.video = document.createElement('video'); v.src = URL.createObjectURL(blob); v.playsInline = true; v.preservesPitch = false; /* slowed sound gets deeper, as it does in the export */ v.preload = 'auto';
+    a.kind = 'video'; const p = newPlayer(URL.createObjectURL(blob)), v = a.video = p.video; a.players = new Map([['', p]]);
     await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(Error('This video format is not supported on this PC')); });
-    a.w = v.videoWidth; a.h = v.videoHeight; a.dur = v.duration; a.tick = 0; const shown = () => { a.tick++; S.dirty(); }, each = () => { shown(); v.requestVideoFrameCallback(each); }; v.onseeked = shown; v.requestVideoFrameCallback(each);
+    a.w = v.videoWidth; a.h = v.videoHeight; a.dur = v.duration; p.ready = true;
     if (/ burst\.mp4$/.test(name)) { a.burst = {}; a.burst.fps = await burstRate(a); const k = Math.min(1, 1000 / Math.max(a.w, a.h)); a.proxy = mk(a.w * k, a.h * k); ctxOf(a.proxy, 'srgb').drawImage(v, 0, 0, a.proxy.width, a.proxy.height); } // ponytail: a burst is known by its name
   } else {
     a.kind = 'image'; const b = await decode(a); a.w = b.width; a.h = b.height; a.p3 = isP3(u8); a.alpha = /^(png|webp|gif|avif)$/.test(ext);
@@ -101,7 +101,7 @@ async function pump() {
   busy = false; S.dirty(); if (!job.draft) S.changed(); pump();
 }
 export function lookOf(l) {
-  const a = assets.get(l.src); if (a?.burst) return S.raw !== l.id && burstLook(l, a, localTime(l, S.t)) || a.proxy; const tint = tintOf(l); if (!a?.proxy || S.raw === l.id || (!tint && isNeutral(l.dev))) return a?.proxy; // S.raw: the layer shown without its colours
+  const a = assets.get(l.src); if (a?.burst) return S.raw !== l.id && burstLook(l, a, localTime(l, timeOf(l))) || a.proxy; const tint = tintOf(l); if (!a?.proxy || S.raw === l.id || (!tint && isNeutral(l.dev))) return a?.proxy; // S.raw: the layer shown without its colours
   const id = l.id + (tint || ''), key = lookKey(l) + tint, have = looks.get(id);
   if (!have || have.key !== key || (have.draft && !dragging)) if (!(have?.key === key && dragging)) { queue.delete(id); queue.set(id, { key, tint, src: l.src, dev: structuredClone(l.dev), draft: dragging }); pump(); }
   return have ? have.c : a.proxy;
@@ -158,14 +158,29 @@ function caption(c, l, t) {
   c.save(); c.font = `700 ${size}px "${st.font || 'Instrument Sans'}"`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(line.text).width, y = l.h * (st.y ?? .86);
   if (st.box !== false) { c.fillStyle = st.bg || '#000000b8'; c.beginPath(); c.roundRect(l.w / 2 - w / 2 - size * .45, y - size * .75, w + size * .9, size * 1.5, size * .25); c.fill(); } c.fillStyle = st.color || '#ffffff'; c.fillText(line.text, l.w / 2, y); c.restore();
 }
+// Every video layer has its own clock, so each one plays and pauses alone. S.t, when set, replaces them all: the phone preview plays a whole slide from its start.
+const clocks = new Map(); export const clock = l => { let k = clocks.get(l.id); if (!k) clocks.set(l.id, k = { t: 0, t0: 0, on: false }); return k; }, timeOf = l => S.t ?? clock(l).t, resetClocks = () => clocks.clear();
+// Two layers can show the same file at different moments, so each layer also has its own player. ponytail: every copy of a video opens the file again; share players that stand still if many copies get slow.
+function newPlayer(src) {
+  const v = document.createElement('video'), p = { video: v, tick: 0, copies: {} }, shown = () => { p.tick++; S.dirty(); }, each = () => { shown(); v.requestVideoFrameCallback(each); };
+  v.src = src; v.playsInline = true; v.preservesPitch = false; /* slowed sound gets deeper, as it does in the export */ v.preload = 'auto'; v.onseeked = shown; v.requestVideoFrameCallback(each); return p;
+}
+const uses = (id, a) => S.P?.layers.find(l => l.id === id && l.src === a.id);
+export function player(l) {
+  const a = assets.get(l.src); let p = a.players.get(l.id); if (p) return p; const free = [...a.players].find(([id]) => !uses(id, a)); if (free) { a.players.delete(free[0]); p = free[1]; } else { p = newPlayer(a.video.src); p.video.onloadeddata = () => { p.ready = true; p.tick++; S.changed(); }; }
+  a.players.set(l.id, p); p.video.muted = !!l.mute; p.video.currentTime = localTime(l, timeOf(l)); return p;
+}
+export const picture = l => { const p = player(l); return p.ready ? p.video : assets.get(l.src).video; };
+// Silences the players of layers that are hidden or gone, and closes the extra ones.
+export function tidyPlayers() { for (const a of assets.values()) for (const [id, p] of a.players || []) { const l = uses(id, a); if (l && !l.hidden) continue; p.video.pause(); if (!l && p.video !== a.video) { a.players.delete(id); p.video.removeAttribute('src'); p.video.load(); } } }
 export const parts = l => partsOf(l, assets.get(l.src)?.dur || 0);
 export const localTime = (l, t) => locate(parts(l), t).at, speedAt = (l, t) => locate(parts(l), t).speed;
 // Every new picture of a video is copied once, at the size it is shown, and drawn from that copy. Scaling a large video down 120 times a second made everything else wait.
-function videoCopy(a, scale) { let k = 1; while (k / 2 >= scale && k > .07) k /= 2; const p = (a.copies ??= {})[k] ??= { c: mk(a.w * k, a.h * k) }; if (p.tick !== a.tick) { p.tick = a.tick; ctxOf(p.c, 'srgb').drawImage(a.video, 0, 0, p.c.width, p.c.height); } return p.c; }
+function videoCopy(l, a, scale) { const v = player(l); let k = 1; while (k / 2 >= scale && k > .07) k /= 2; const p = v.copies[k] ??= { c: mk(a.w * k, a.h * k) }; if (p.tick !== v.tick) { p.tick = v.tick; ctxOf(p.c, 'srgb').drawImage(picture(l), 0, 0, p.c.width, p.c.height); } return p.c; }
 const joined = new WeakMap();
 function videoPixels(l, a, q, scale) {
-  const m = l.matte && l.matteAt && assets.get(l.matte), cut = m && preview(l, a.video, m, first => { S.dirty(); if (first) S.changed(); }), look = a.burst && S.raw !== l.id && burstLook(l, a, localTime(l, q.t ?? S.t));
-  if (look && cut) { let c = joined.get(l); if (!c) joined.set(l, c = mk(1, 1)); return cutOut(c, look, cut, look.width, look.height); } return look ? nearest(look, scale * a.w / look.width) : cut || (q.full ? a.video : videoCopy(a, scale));
+  const m = l.matte && l.matteAt && assets.get(l.matte), cut = m && preview(l, player(l).video, m, first => { S.dirty(); if (first) S.changed(); }), look = a.burst && S.raw !== l.id && burstLook(l, a, localTime(l, q.t ?? timeOf(l)));
+  if (look && cut) { let c = joined.get(l); if (!c) joined.set(l, c = mk(1, 1)); return cutOut(c, look, cut, look.width, look.height); } return look ? nearest(look, scale * a.w / look.width) : cut || (q.full ? picture(l) : videoCopy(l, a, scale));
 }
 function content(c, l, q) {
   if (l.type === 'image' || l.type === 'video') {
@@ -176,7 +191,7 @@ function content(c, l, q) {
     if (!q.full && a.kind === 'image') px = nearest(px, scale * a.w / px.width); if (S.fast && !q.full) c.imageSmoothingQuality = 'low'; const pw = px.videoWidth || px.width, k = pw / a.w, d = l.dev || {}; c.save(); if (!plain) c.clip(p);
     if (a.kind === 'video' && l.dev && !a.burst) c.filter = `brightness(${Math.pow(2, d.exposure || 0)}) contrast(${1 + (d.contrast || 0) / 100}) saturate(${1 + (d.saturation || 0) / 100})`;
     if (l.tilt) { const z = tiltZoom(l); c.translate(l.w / 2, l.h / 2); c.rotate(l.tilt * Math.PI / 180); c.scale(z, z); c.translate(-l.w / 2, -l.h / 2); }
-    c.drawImage(px, r.x * k, r.y * k, r.w * k, r.h * k, 0, 0, l.w, l.h); c.restore(); stroke(c, l, p); if (a.kind === 'video') caption(c, l, localTime(l, q.t ?? S.t));
+    c.drawImage(px, r.x * k, r.y * k, r.w * k, r.h * k, 0, 0, l.w, l.h); c.restore(); stroke(c, l, p); if (a.kind === 'video') caption(c, l, localTime(l, q.t ?? timeOf(l)));
   } else if (l.type === 'shape') {
     if (PATH[l.shape] === 'line') drawLine(c, l.shape, l.w, l.h, l.thick || 8, l.fill); else { const p = l.shape === 'square' && l.radius?.some(v => v) ? outline({ ...l, mask: 0 }) : shapePath(l.shape, l.w, l.h); if (l.fill !== 'none') { c.fillStyle = l.fill; c.fill(p); } stroke(c, l, p); }
   } else if (l.type === 'text') {
@@ -210,8 +225,8 @@ export function autoScale(cap = 100e6) { // enough pixels that no placed photo i
 }
 export async function renderSlide(i, scale, transparent) {
   const P = S.P, x0 = i * P.W, px = new Map(), hit = P.layers.filter(l => !l.hidden && reach(l)[0] < x0 + P.W && reach(l)[1] > x0), c = mk(P.W * scale, P.H * scale), x = ctxOf(c);
-  for (const l of hit) { if (l.type === 'image' && l.src) px.set(l.id, await fullPixels(l)); if (l.type !== 'video' || !l.src) continue; const m = l.matteAt && assets.get(l.matte), a = assets.get(l.src); let v = a.video; if (a.burst && !isNeutral(l.dev)) { const c = mk(a.w, a.h); ctxOf(c, 'srgb').drawImage(v, 0, 0); px.set(l.id, v = await (await burstFull(l, a))(c, localTime(l, S.t))); } if (m) { const get = await openMatte(m.blob, l.matteAt); px.set(l.id, cutOut(mk(1, 1), v, await get(a.video.currentTime), a.w, a.h)); await get.close(); } }
-  if (!transparent) { x.fillStyle = P.slides[i].bg; x.fillRect(0, 0, c.width, c.height); } x.scale(c.width / P.W, c.height / P.H); x.translate(-x0, 0); for (const l of hit) paintLayer(x, l, scale, { full: true, px, t: S.t });
+  for (const l of hit) { if (l.type === 'image' && l.src) px.set(l.id, await fullPixels(l)); if (l.type !== 'video' || !l.src) continue; const m = l.matteAt && assets.get(l.matte), a = assets.get(l.src); let v = picture(l); if (a.burst && !isNeutral(l.dev)) { const c = mk(a.w, a.h); ctxOf(c, 'srgb').drawImage(v, 0, 0); px.set(l.id, v = await (await burstFull(l, a))(c, localTime(l, timeOf(l)))); } if (m) { const get = await openMatte(m.blob, l.matteAt); px.set(l.id, cutOut(mk(1, 1), v, await get(player(l).video.currentTime), a.w, a.h)); await get.close(); } }
+  if (!transparent) { x.fillStyle = P.slides[i].bg; x.fillRect(0, 0, c.width, c.height); } x.scale(c.width / P.W, c.height / P.H); x.translate(-x0, 0); for (const l of hit) paintLayer(x, l, scale, { full: true, px });
   px.forEach(p => p.close?.()); return c;
 }
 export const reach = l => { const r = Math.hypot(l.w, l.h) / 2 + (l.shadow?.on ? l.shadow.dist + 2 * l.shadow.blur : 0) + (l.border?.w || 0), m = l.x + l.w / 2; return [l.rot || l.shadow?.on ? m - r : l.x - (l.border?.w || 0), l.rot || l.shadow?.on ? m + r : l.x + l.w + (l.border?.w || 0)]; };

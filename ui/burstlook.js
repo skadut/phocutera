@@ -1,5 +1,5 @@
 // Colour for a burst video. It holds few pictures that repeat, so the photo engine colours each one once, and it is shown whenever its turn comes.
-import { S, assets, mk, develop, isNeutral, DEV0, dragging } from './core.js';
+import { S, assets, mk, develop, isNeutral, DEV0, dragging, clock } from './core.js';
 import { period } from './clips.js';
 const LONG = 1600, ROOM = 40e6, KEEP = 600e6, EPS = .004; // ROOM: preview pixels for all pictures of one burst. KEEP: bytes of full-size pictures held during an export. EPS: MP4 rounds timestamps
 
@@ -28,7 +28,7 @@ export function burstLook(l, a, t) {
   s.key = JSON.stringify({ ...l.dev, blur: 0, masks: 0 }); s.dev = l.dev; if (!s.info) { if (!s.wait && s.failed !== s.key) s.wait = open(a).then(i => { s.info = i; S.dirty(); }, e => { s.wait = null; s.failed = s.key; S.toast?.(e.message, true); }); return null; }
   const n = s.info.count, i = s.at = index(s.info, t), fresh = k => { const c = s.looks[k]; return c?.key === s.key && (dragging || !c.draft); }; s.next = () => { for (let k = 0; k < (dragging ? 1 : n); k++) if (!fresh((s.at + k) % n)) return (s.at + k) % n; return -1; };
   if (!s.busy && s.failed !== s.key && s.next() >= 0) work(l.id, s, a);
-  if (S.playing) for (let k = 0; k < n; k++) if (fresh((i - k + n) % n)) return s.looks[(i - k + n) % n].c; // until all are ready, hold the last one that is
+  if (S.t != null || clock(l).on) for (let k = 0; k < n; k++) if (fresh((i - k + n) % n)) return s.looks[(i - k + n) % n].c; // until all are ready, hold the last one that is
   return s.looks[i]?.c || null;
 }
 async function work(id, s, a) {

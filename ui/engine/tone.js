@@ -50,6 +50,20 @@ function response(fit, amount, x) {
   return fit[amount < 0 ? 0 : 1].reduce((r, [a1, a2, a3, p0, p1, q0, q1]) => r + (a1 * t + a2 * t * t + a3 * t * t * t) * bump(x, Math.exp(p0 + p1 * t), Math.exp(q0 + q1 * t)), 0);
 }
 
+// curve_stage_model.rs REGIONS, the same way: shadows, darks, lights, highlights.
+const REGIONS = [
+  [[[-0.2304904, 0.5397332, -0.6521258, 0.5201966, -2.332761, 2.029401, 0.3919508], [0.02322669, -0.2558633, 0.1479527, 1.186677, 0.5075634, 2.511894, 0.3430482]], [[0.06250307, -0.00325325, 0.001768197, -0.5212752, -0.07111264, 2.31318, -0.1136211], [0.06286758, 0.02093856, 0.008466331, 1.30292, 0.1043781, 2.604516, 0.08384981]]],
+  [[[0.212955, -1.408218, 2.309347, 0.4947582, -1.714892, 1.699307, -0.6420795], [-0.5249287, 1.634143, -2.399744, 0.07555377, -1.304895, 0.6002093, 0.2401095]], [[0.1031476, 0.03281627, 0.01671911, 0.5258136, 0.3590506, 0.9760341, 0.2054602], [0.06812073, 0.001988377, 0.005246361, -1.268885, 0.1303334, 0.3041567, -0.09264136]]],
+  [[[-0.1891098, -0.02287609, 0.004896024, 1.011762, -0.07761107, 0.04262329, -0.09366133], [-0.01171421, -0.01146297, -0.0153102, 1.645838, 0.05732118, 1.456855, 0.1833067]], [[-0.1125586, 1.431238, -2.702337, 1.792564, -0.22464, 0.4144821, -0.6849247], [0.5280858, -1.775048, 2.77657, 0.9675963, 0.3076062, 0.5110037, -0.9632875]]],
+  [[[-0.1081283, -0.03328262, -0.001114034, 1.725021, -0.04534782, 0.08818974, -0.008042736], [0.02358962, 0.009943229, 0.001375851, 2.617848, -0.04358847, 2.360366, -0.04425145]], [[-0.06006532, 0.4574089, -0.2733591, 2.232173, 0.5657972, 0.7143387, 0.9022714], [0.2802296, -0.7070198, 0.5853124, 2.094691, 0.5061273, 0.7808968, -1.635143]]],
+];
+// Lightroom's four tone sliders as curve points on top of the given ones, so the curve in the panel shows them and can be changed.
+// ponytail: the regions were fitted for splits at 25, 50 and 75; other splits stretch them to match.
+export function bakeCurve(points, amounts, splits = [.25, .5, .75]) {
+  const at = [0, ...splits, 1].map((v, i, a) => i && i < 4 ? Math.max(a[i], .02 * i) : v), home = spline(at.map((x, i) => ({ x, y: i / 4 }))), after = points ? spline(points.map(([x, y]) => ({ x, y }))) : x => x; let last = 0;
+  return Array.from({ length: 13 }, (_, i) => { const x = i / 12, y = after(clamp01(x + REGIONS.reduce((s, r, k) => s + response(r, amounts[k], home(x)), 0))); return [+x.toFixed(4), +(last = points ? y : Math.max(last, y)).toFixed(4)]; });
+}
+
 function whitesTable(amount) {
   const v = sample(x => clamp01(x + response(WHITES, amount, x)));
   for (let i = 1; i < N; i++) v[i] = Math.max(v[i], v[i - 1]); // keep tone order
@@ -85,8 +99,7 @@ export function curveStage(s) {
   const flat = pts => pts.every(q => Math.abs(q.x - q.y) < 1e-9);
   const master = !flat(c.master), chans = [c.red, c.green, c.blue].map(p => !flat(p));
   if (wh === 0 && !master && !chans.some(Boolean)) return null;
-  // ponytail: point curves only. The parametric regions and Refine Saturation (default 100) are
-  // not ported; the panel never sets them. Add the fitted regions from curve_stage_model.rs REGIONS when it does.
+  // ponytail: point curves only. Tone regions of a preset arrive as points (bakeCurve). Refine Saturation (default 100) is not ported.
   const id = sample(x => x);
   let base = wh === 0 ? id : whitesTable(wh);
   if (master) { const m = sample(spline(c.master)); base = base.map(v => lutAt(m, v)); }

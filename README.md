@@ -99,8 +99,8 @@ The colour tools are [LightCraft](https://github.com/storytold/lightcraft)'s, th
 <tr>
 <td width="50%" valign="top">
 
-### <img src="docs/images/icons/look.svg" width="26" alt=""> Seventeen looks
-Every look shows as a small preview of your own photo. Night match cleans up floodlit football photos: no blue cast, cream whites, deep reds and calmer grass. Eight are cinematic: Blockbuster, Night city, Desert, Thriller, Film print, Romance, Deep space and Noir.
+### <img src="docs/images/icons/look.svg" width="26" alt=""> Eighteen looks, 83 Lightroom presets
+Every look shows as a small preview of your own photo. Night match cleans up floodlit football photos: no blue cast, cream whites, deep reds and calmer grass. Nine are cinematic: Blockbuster, Night city, Desert, Thriller, Film print, Romance, Deep space, Noir and Dusty sky. The Lightroom presets come from [Adobe and LightroomLook](#presets). You can import more (`.xmp`), and save your own as files that Lightroom opens.
 
 </td>
 <td width="50%" valign="top">
@@ -312,7 +312,7 @@ The result is in the `dist\windows-amd64` folder of the project:
 phocutera\
   dist\
     windows-amd64\
-      photocutera-setup-0.6.2-amd64.exe   the installer
+      photocutera-setup-0.6.3-amd64.exe   the installer
       Photocutera.exe                     the app without installing, needs the folders next to it
 ```
 
@@ -330,5 +330,7 @@ This folder exists only after you build. It is not part of the repository.
 | [Licences](licences/Read%20me.txt) | Every open-source part and AI model |
 
 Built with Go, [MyGo](https://github.com/egoist/mygo), LightCraft, ONNX Runtime, sherpa-onnx and Mediabunny. The video background model is GPL 3.0: fine for your own use, but read its terms before you give the app to anyone else.
+
+<a id="presets"></a>The 83 Lightroom presets were not made for Photocutera. 40 are from [Adobe's free preset packs](https://www.adobe.com/products/photoshop-lightroom/lightroom-presets.html), with presets by Ludwig Favre, Greg Noire, Joshua K. Jackson, Luke Madeiran and others. 43 are from [LightroomLook](https://lightroomlook.com/). Both offer them as free downloads, and the rights stay with their makers. Some names are shortened, and colours can differ from Lightroom.
 
 Pictures on this page: golf video by [Hut2026](https://commons.wikimedia.org/wiki/File:Suvichaya_Vinijchaitham_Golf_Swing_Slow_Mo_2026.webm) and church photo by Bernard Spragg, all CC0 on Wikimedia Commons.

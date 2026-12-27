@@ -69,7 +69,7 @@ Select a photo and open the **Colour** tab. The controls come from LightCraft.
 
 | Group | What is in it |
 |---|---|
-| Looks | Nine starting points, then eight cinematic ones: Blockbuster, Night city, Desert, Thriller, Film print, Romance, Deep space, Noir |
+| Looks | Nine starting points, then nine cinematic ones: Blockbuster, Night city, Desert, Thriller, Film print, Romance, Deep space, Noir, Dusty sky. Below them are 83 Lightroom presets |
 | White balance | Temperature and tint, or **Automatic** |
 | Light | Exposure, contrast, highlights, shadows, whites, blacks |
 | Colour balance | One wheel each for shadows, midtones and highlights, and one for everything |
@@ -78,6 +78,16 @@ Select a photo and open the **Colour** tab. The controls come from LightCraft.
 | Detail and effects | Texture, clarity, dehaze, sharpen, reduce noise, vignette, grain, blur |
 
 A look sets the sliders, so you can change any of them afterwards. **Before** shows the photo without colour changes until you click it again or change something. **Copy** and **Paste** move the colour from one photo to another.
+
+### Lightroom presets
+
+83 presets come with the app, in alphabetical order. They are from Adobe's free preset packs and from LightroomLook ([sources](../README.md#presets)).
+
+**My presets**, below them, holds your own presets for all your projects.
+
+- **Import .xmp files** reads Lightroom presets, several at once. You can also drop them on the canvas. Light, colour, mixer, colour grading, curves, detail and effects come along, and black and white too. Camera profiles, camera calibration and masks do not, and neither does a white balance that was set for one camera file. After the import, a list shows which presets this concerns.
+- **Save as preset** keeps the colours of the selected photo. With **Also save a Lightroom file** you get an `.xmp` that Lightroom can import. Masks and blur are not part of it.
+- The cross on a preset removes it. Photos that use it keep their colours.
 
 For videos the tab has the basic controls only.
 
@@ -114,7 +124,7 @@ The photo file itself never changes. Cut-outs are stored as a separate mask.
 
 Select a video and open the **Video** tab.
 
-- Click the round button on a paused video to play it. While it plays, move the mouse over the video and the button comes back to pause it. You can also use the small picture of the video at the top of the right panel, or press `Space`. The slider under the slides moves through the time. The app remembers your choice: if you left it playing, videos also play when you open a project. Bursts play by themselves until you pause.
+- Click the round button on a paused video to play it. While it plays, move the mouse over the video and the button comes back to pause it. You can also use the small picture of the video at the top of the right panel, or press `Space`. Each video plays and pauses on its own. `Space` works on the selected video, or on all videos when none is selected. The slider under the slides moves through the selected video, or the videos of the slide you are on. Exported slides always start all their videos together. The app remembers your choice: if you left it playing, videos also play when you open a project. Bursts play by themselves until you pause.
 - **Split at the playhead** cuts a part in two where playback stands.
 - Each part has a start, an end and a speed. **Earlier** and **Later** change the order. **Delete** removes a part; the file stays whole.
 - **Speed** plays a part at 75, 50 or 25 percent. The sound slows down with it. Slow motion repeats the frames that are there, so video filmed at 60 or 120 frames per second looks smoothest.
@@ -162,7 +172,7 @@ Photocutera does not post for you, and Instagram may compress the files again.
 
 | Key | What it does |
 |---|---|
-| `Space` | Play or pause. Hold it and drag to move around |
+| `Space` | Play or pause the selected video, or all videos. Hold it and drag to move around |
 | `Ctrl` + wheel | Zoom. The top bar has buttons for it too; click the percentage to go back to 60% |
 | `Ctrl+0` | Fit to window |
 | `Left`, `Right` | Previous or next slide when nothing is selected |

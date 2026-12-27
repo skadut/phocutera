@@ -36,7 +36,7 @@ SCRL entries come from screenshots of the app taken on 24 December 2026 and its 
 | Layers | Photo, video, text, shape, frame, grid, drawing, sticker; lock, hide, order, align, snap | Grouping |
 | Style | Opacity, 16 blend modes, corners, border, shadow | Gradient fills |
 | Crop | Seven ratios, free crop, zoom, straighten, flip, panorama across slides | Perspective |
-| Colour | Seventeen looks, white balance, light, balance wheels, 8-band mixer, curves, detail, effects | RAW (local masks: done in 0.3) |
+| Colour | Eighteen looks, 83 Lightroom presets, white balance, light, balance wheels, 8-band mixer, curves, detail, effects | RAW (local masks: done in 0.3) |
 | Retouch | Remove background, remove object, split, hand cut-out, erase and restore | Done in 0.3: video background removal |
 | Video | Photo bursts as video, trim, mute, basic colour, captions, SRT, MP4 and scrolling video export | Transitions, fast motion (split and slow motion: done in 0.3) |
 

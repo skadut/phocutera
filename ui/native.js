@@ -14,7 +14,7 @@ if (window.mygo) {
   window.pc = {
     saveAsset: (id, ext, buf) => send('saveAsset', buf, { id, ext }), loadAsset: (id, ext) => load({ id, ext }), cleanMedia: keep => get('cleanMedia', JSON.stringify(keep)),
     saveProject: (id, json, thumb) => get('saveProject', JSON.stringify({ json, thumb }), { id }), loadProject: id => get('loadProject', '', { id }), deleteProject: id => get('deleteProject', '', { id }), listProjects: () => get('listProjects'),
-    version: () => get('version'), loadStickers: () => get('loadStickers'), saveStickers: json => get('saveStickers', JSON.stringify(json)),
+    version: () => get('version'), loadStickers: () => get('loadStickers'), saveStickers: json => get('saveStickers', JSON.stringify(json)), loadPresets: () => get('loadPresets'), savePresets: json => get('savePresets', JSON.stringify(json)),
     exportFiles: async files => { if (!await get('exportTo', JSON.stringify(files.map(f => f.name)))) return false; for (const [i, f] of files.entries()) await send('exportFile', f.data, { i }); return get('exportDone'); },
     saveFile: async (id, name, busy) => { if (!await get('exportTo', JSON.stringify([name]))) return false; busy(); await get('exportProject', '', { id }); return get('exportDone'); },
     openFile: async busy => { if (!await get('chooseProject')) return null; busy(); return get('openProject'); },
