@@ -90,7 +90,7 @@ Sixteen blend modes, borders, separate corners, shadow and opacity. Lock, hide o
 The colour tools are [LightCraft](https://github.com/storytold/lightcraft)'s, the same ones it uses to develop photos. The **Masks** tab changes one part and leaves the rest alone. Here one mask darkens and cools the sky, and another lights the stone.
 
 <p align="center">
-  <img src="docs/images/masks.jpg" alt="The Masks tab: a stone church at dusk with an oval mask drawn around it, two masks in the list, and sliders for the mask's position, feather and colour on the right" width="100%">
+  <img src="docs/images/masks-tab.jpg" alt="The Masks tab: a stone church at dusk with an oval mask drawn around it. On the right, a small picture for each of the five kinds of mask, the two masks on this photo, and sliders for the selected one" width="100%">
   <br>
   <sub>Two masks on one photo. Drag a mask on the picture, or set it with the sliders.</sub>
 </p>
@@ -127,6 +127,20 @@ Paint with a brush, draw a straight or round gradient, or pick a brightness rang
 </table>
 
 **A new mask shows in red** until you change something, so you can see what it covers. **Follow edges** pulls it onto the outlines in the photo.
+
+<br>
+
+## Blur what is behind the subject
+
+Turn on **Depth of field** in the **Style** tab. The AI model on your PC finds the subject, and everything behind it goes soft, like a photo from a fast lens.
+
+<p align="center">
+  <img src="docs/images/depth-of-field.jpg" alt="The same photo twice. On the left a golfer with people, golf carts and trees clearly visible behind. On the right the golfer is just as sharp, the background is blurred, and the grass gets softer further from the golfer's feet" width="100%">
+  <br>
+  <sub>Before and after. The ground stays sharp at the golfer's feet and blurs with distance.</sub>
+</p>
+
+**Three sliders:** how strong the blur is, how much of the ground stays sharp, and where that ground is. It works on photos, and you can turn it off again at any time.
 
 <br>
 
@@ -312,7 +326,7 @@ The result is in the `dist\windows-amd64` folder of the project:
 phocutera\
   dist\
     windows-amd64\
-      photocutera-setup-0.6.3-amd64.exe   the installer
+      photocutera-setup-0.6.4-amd64.exe   the installer
       Photocutera.exe                     the app without installing, needs the folders next to it
 ```
 

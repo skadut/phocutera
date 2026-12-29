@@ -63,11 +63,11 @@ func TestCleanMediaUnusedOldDeleted(t *testing.T) {
 
 func TestCleanMediaUsedSurvives(t *testing.T) {
 	root := t.TempDir()
-	for _, c := range "abcdef" {
+	for _, c := range "abcdef9" {
 		putMedia(t, root, tid(string(c))+".jpg")
 	}
 	putProject(t, root, "p.json", map[string]any{
-		"layers": []any{map[string]any{"src": tid("a"), "matte": tid("b")}},
+		"layers": []any{map[string]any{"src": tid("a"), "matte": tid("b"), "focus": tid("9")}},
 		"files":  []any{map[string]any{"id": tid("c")}},
 	})
 	put(t, root, "stickers.json", `[{"id":"`+tid("d")+`","ext":"png"}]`)
@@ -75,7 +75,7 @@ func TestCleanMediaUsedSurvives(t *testing.T) {
 	if !slices.Equal(got, []string{tid("f")}) {
 		t.Fatalf("got %v", got)
 	}
-	for _, c := range "abcde" {
+	for _, c := range "abcde9" {
 		if !has(root, "media/"+tid(string(c))+".jpg") {
 			t.Errorf("%c deleted", c)
 		}

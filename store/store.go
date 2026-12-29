@@ -214,7 +214,7 @@ func projectRefs(b []byte, used map[string]bool) error {
 		}
 	}
 	for _, l := range layers {
-		if err := addRefs(used, l, "src", "matte"); err != nil {
+		if err := addRefs(used, l, "src", "matte", "focus"); err != nil {
 			return err
 		}
 	}

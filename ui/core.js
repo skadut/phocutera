@@ -113,10 +113,33 @@ function withMatte(px, l, save = true) {
   const c = mk(px.width, px.height), x = ctxOf(c, assets.get(l.src).p3 ? 'display-p3' : 'srgb'); x.drawImage(px, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(m.full || m.proxy, 0, 0, c.width, c.height);
   if (save) mattes.set(l.id, { px, m: l.matte, c }); return c;
 }
+// Depth of field. The subject is taken out before blurring, so its colours do not glow around it, and put back sharp on top.
+// Ground at the subject's feet is as far away as the subject: it stays sharp there and blurs with distance.
+// ponytail: everything behind the subject gets the same blur. A depth model could tell near from far.
+const prepared = new WeakMap(); // what does not change with the sliders: the subject, and small copies with and without it
+function blurBack(px, mask, { blur, ground, feet }, a) {
+  const sp = a.p3 ? 'display-p3' : 'srgb', W = px.width, H = px.height, sigma = blur / 100 * .03 * Math.max(W, H); if (sigma < .3) return px;
+  const k = 2 ** -Math.max(0, Math.ceil(Math.log2(sigma / 8))), n = ground ? 4 : 1, far = ground / 100 * .6 * H, layer = (w, h) => { const c = mk(w, h); return [c, ctxOf(c, sp)]; };
+  let p = prepared.get(px); if (p?.mask !== mask) { const [top, t] = layer(W, H); t.drawImage(px, 0, 0); t.globalCompositeOperation = 'destination-in'; t.drawImage(mask, 0, 0, W, H); prepared.set(px, p = { mask, top }); }
+  const [all, bare] = p[k] ??= (() => { const [c, x] = layer(W * k, H * k), [d, y] = layer(W * k, H * k); x.drawImage(px, 0, 0, c.width, c.height); y.drawImage(c, 0, 0); y.globalCompositeOperation = 'destination-out'; y.filter = 'blur(1px)'; for (let i = 0; i < 2; i++) y.drawImage(mask, 0, 0, d.width, d.height); return [c, d]; })();
+  const w = all.width, h = all.height, [out, o] = layer(W, H); o.drawImage(px, 0, 0);
+  for (let i = 1; i <= n; i++) {
+    const [soft, s] = layer(w, h), [c, x] = layer(w, h); s.filter = `blur(${sigma * k * i / n}px)`; s.drawImage(bare, 0, 0); x.drawImage(all, 0, 0); for (let j = 0; j < 8; j++) x.drawImage(soft, 0, 0); // again and again fills the hole and the edges of the photo
+    if (n > 1) { const full = far * i / n * k, y = feet * h, g = x.createLinearGradient(0, y - full, 0, y + full), at = (i - 1) / i / 2; g.addColorStop(0, '#000'); g.addColorStop(.5 - at, '#0000'); g.addColorStop(.5 + at, '#0000'); g.addColorStop(1, '#000'); x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(0, 0, w, h); }
+    o.drawImage(c, 0, 0, W, H);
+  }
+  o.drawImage(p.top, 0, 0); if (a.alpha) { o.globalCompositeOperation = 'destination-in'; o.drawImage(px, 0, 0); } return out;
+}
+const hasFocus = l => l.dof?.on && !l.matte && assets.get(l.focus), focused = new WeakMap(); // per picture, then per layer
+function withFocus(px, l) {
+  const m = hasFocus(l); if (!m) return px; let had = focused.get(px); if (!had) focused.set(px, had = new Map());
+  const key = l.focus + JSON.stringify(l.dof), was = had.get(l.id); if (was?.key === key) return was.c; const c = blurBack(px, m.proxy, l.dof, assets.get(l.src)); had.set(l.id, { key, c }); return c;
+}
 // Full-resolution pixels for export. Decoded from the untouched original each time.
 export async function fullPixels(l) {
   const a = assets.get(l.src); let px = await decode(a);
   if (!isNeutral(l.dev)) { const s = px; px = await develop(px, 'full' + ++wid, l.dev); if (a.alpha) { const x = px.getContext('2d'); x.globalCompositeOperation = 'destination-in'; x.drawImage(s, 0, 0); } s.close?.(); }
+  const f = hasFocus(l); if (f) { const b = await decode(f), c = blurBack(px, b, l.dof, a); b.close(); if (c !== px) px.close?.(); px = c; }
   if (l.matte) { const m = assets.get(l.matte); const b = await decode(m); const c = mk(px.width, px.height), x = ctxOf(c, a.p3 ? 'display-p3' : 'srgb'); x.drawImage(px, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(b, 0, 0, c.width, c.height); b.close(); px.close?.(); px = c; }
   return px;
 }
@@ -188,7 +211,7 @@ function content(c, l, q) {
     if (!a) { if (q.full) return; c.fillStyle = '#d9d7dc'; c.fill(p); c.strokeStyle = '#86828d'; c.lineWidth = Math.max(2, l.w * .012); const s = Math.min(l.w, l.h) * .09; c.beginPath(); c.moveTo(l.w / 2 - s, l.h / 2); c.lineTo(l.w / 2 + s, l.h / 2); c.moveTo(l.w / 2, l.h / 2 - s); c.lineTo(l.w / 2, l.h / 2 + s); c.stroke(); stroke(c, l, p); return; }
     const r = region(l, a), scale = scaleOf(c) * tiltZoom(l) * l.w / r.w; let px = q.px?.get(l.id) || (a.kind === 'video' ? videoPixels(l, a, q, scale) : withMatte(lookOf(l), l)); if (!px) return;
     // In motion: quick scaling. The source has at most twice the pixels needed, so it looks the same and costs far less.
-    if (!q.full && a.kind === 'image') px = nearest(px, scale * a.w / px.width); if (S.fast && !q.full) c.imageSmoothingQuality = 'low'; const pw = px.videoWidth || px.width, k = pw / a.w, d = l.dev || {}; c.save(); if (!plain) c.clip(p);
+    if (!q.full && a.kind === 'image') px = withFocus(nearest(px, scale * a.w / px.width), l); if (S.fast && !q.full) c.imageSmoothingQuality = 'low'; const pw = px.videoWidth || px.width, k = pw / a.w, d = l.dev || {}; c.save(); if (!plain) c.clip(p);
     if (a.kind === 'video' && l.dev && !a.burst) c.filter = `brightness(${Math.pow(2, d.exposure || 0)}) contrast(${1 + (d.contrast || 0) / 100}) saturate(${1 + (d.saturation || 0) / 100})`;
     if (l.tilt) { const z = tiltZoom(l); c.translate(l.w / 2, l.h / 2); c.rotate(l.tilt * Math.PI / 180); c.scale(z, z); c.translate(-l.w / 2, -l.h / 2); }
     c.drawImage(px, r.x * k, r.y * k, r.w * k, r.h * k, 0, 0, l.w, l.h); c.restore(); stroke(c, l, p); if (a.kind === 'video') caption(c, l, localTime(l, q.t ?? timeOf(l)));

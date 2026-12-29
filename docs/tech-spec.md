@@ -34,7 +34,7 @@ SCRL entries come from screenshots of the app taken on 24 December 2026 and its 
 | --- | --- | --- |
 | Project | 4:5, 3:4, 9:16, 1:1, 1.91:1 and custom; up to 20 slides; add left or right, duplicate, delete | Done in 0.2: templates |
 | Layers | Photo, video, text, shape, frame, grid, drawing, sticker; lock, hide, order, align, snap | Grouping |
-| Style | Opacity, 16 blend modes, corners, border, shadow | Gradient fills |
+| Style | Opacity, 16 blend modes, corners, border, shadow, depth of field | Gradient fills |
 | Crop | Seven ratios, free crop, zoom, straighten, flip, panorama across slides | Perspective |
 | Colour | Twenty-one looks, 83 Lightroom presets, white balance, light, balance wheels, 8-band mixer, curves, detail, effects | RAW (local masks: done in 0.3) |
 | Retouch | Remove background, remove object, split, hand cut-out, erase and restore | Done in 0.3: video background removal |

@@ -7,6 +7,7 @@ Every feature, all shortcuts, and what to do when something goes wrong. For a qu
 - [Frames, crop and panorama](#frames-crop-and-panorama)
 - [Colour](#colour)
 - [Masks](#masks)
+- [Depth of field](#depth-of-field)
 - [Cut things out](#cut-things-out)
 - [Video](#video)
 - [Captions](#captions)
@@ -106,6 +107,20 @@ A mask changes the colour of one part of a photo. Open the **Masks** tab and add
 The mask shows in red until you change a slider. Tick **Show the mask in red** to see it again. **Follow edges** pulls it onto the outlines in the photo, **Invert** swaps inside and outside, and **Amount** weakens the whole effect.
 
 A photo can have several masks. Turn one off to compare. Masks work on photos, not on videos.
+
+## Depth of field
+
+Select a photo, open the **Style** tab and turn on **Depth of field**. The app finds the subject and blurs what is behind it. The first time, it downloads the background and object tools (about 260 MB), unless you already have them.
+
+| Slider | What it does |
+|---|---|
+| Blur | How soft the background gets |
+| Sharp ground | How far the ground stays sharp around the subject. At 0 everything behind the subject is equally soft |
+| Ground line | How far down the photo the sharp ground is. It starts at the subject's feet. Move it when the photo has two subjects at different distances |
+
+- The whole background gets the same blur. The app cannot tell a near wall from a far one.
+- It works on photos, not on videos, and not on a photo whose background is removed.
+- To blur the whole photo instead, use **Blur** in the **Colour** tab.
 
 ## Cut things out
 
