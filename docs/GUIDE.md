@@ -73,7 +73,7 @@ Select a photo and open the **Colour** tab. The controls come from LightCraft.
 
 | Group | What is in it |
 |---|---|
-| Looks | Twelve starting points, four of them for football (Night match, Cup night, Matte mono, Derby day), then nine cinematic ones: Blockbuster, Night city, Desert, Thriller, Film print, Romance, Deep space, Noir, Dusty sky. Below them are 83 Lightroom presets |
+| Looks | Fifteen starting points, seven of them for football (Night match, Cup night, Matte mono, Derby day, Riviera, Vivid night, Warm matte), then nine cinematic ones: Blockbuster, Night city, Desert, Thriller, Film print, Romance, Deep space, Noir, Dusty sky. Below them are 83 Lightroom presets |
 | White balance | Temperature and tint, or **Automatic** |
 | Light | Exposure, contrast, highlights, shadows, whites, blacks |
 | Colour balance | One wheel each for shadows, midtones and highlights, and one for everything |

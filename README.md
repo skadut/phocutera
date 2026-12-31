@@ -99,8 +99,8 @@ The colour tools are [LightCraft](https://github.com/storytold/lightcraft)'s, th
 <tr>
 <td width="50%" valign="top">
 
-### <img src="docs/images/icons/look.svg" width="26" alt=""> Twenty-one looks, 83 Lightroom presets
-Every look shows as a small preview of your own photo. Night match cleans up floodlit football photos: no blue cast, cream whites, deep reds and calmer grass. Cup night, Derby day and Matte mono are for football too: a night match with vivid grass, a warm sunny one, and soft black and white. Nine are cinematic: Blockbuster, Night city, Desert, Thriller, Film print, Romance, Deep space, Noir and Dusty sky. The Lightroom presets come from [Adobe and LightroomLook](#presets). You can import more (`.xmp`), and save your own as files that Lightroom opens.
+### <img src="docs/images/icons/look.svg" width="26" alt=""> Twenty-four looks, 83 Lightroom presets
+Every look shows as a small preview of your own photo. Night match cleans up floodlit football photos: no blue cast, cream whites, deep reds and calmer grass. Cup night, Derby day and Matte mono are for football too: a night match with vivid grass, a warm sunny one, and soft black and white. So are Riviera, Vivid night and Warm matte: deep shadows under a teal sky, a loud floodlit evening with lime grass, and faded warm tones where only the red stays strong. Nine are cinematic: Blockbuster, Night city, Desert, Thriller, Film print, Romance, Deep space, Noir and Dusty sky. The Lightroom presets come from [Adobe and LightroomLook](#presets). You can import more (`.xmp`), and save your own as files that Lightroom opens.
 
 </td>
 <td width="50%" valign="top">
@@ -330,7 +330,7 @@ The result is in the `dist\windows-amd64` folder of the project:
 phocutera\
   dist\
     windows-amd64\
-      photocutera-setup-0.7.0-amd64.exe   the installer
+      photocutera-setup-0.7.1-amd64.exe   the installer
       Photocutera.exe                     the app without installing, needs the folders next to it
 ```
 
