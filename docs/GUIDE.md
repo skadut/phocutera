@@ -30,6 +30,7 @@ Pick a size, type your own, or start from a template: Full frame, Print, Pair an
 | Landscape, 1.91:1 | 1080 × 566 |
 
 - The two **+** buttons at the ends of the slide strip add a slide to the left or right. A project holds up to 20.
+- Drag a slide in the strip to move it to another place. Its layers and background go with it, and the other slides make room. A photo that lies across two slides goes with the slide its centre is on.
 - Duplicate or delete a slide from the same strip.
 - With nothing selected, the right panel holds the slide's background and the project size. Pick a colour, type a hex code or use one of the eight quick colours. **Use on all slides** copies the background to every slide.
 - The project saves itself. **All projects** takes you back to the start screen.
@@ -193,6 +194,7 @@ Photocutera does not post for you, and Instagram may compress the files again.
 | Scroll on the zoom buttons | Zoom with two fingers or the wheel |
 | `Ctrl+0` | Fit to window |
 | `Left`, `Right` | Previous or next slide when nothing is selected |
+| `Ctrl+Left`, `Ctrl+Right` | Move the slide you reached with `Tab` in the slide strip |
 | Arrow keys | Move the selected layer by 1 pixel, or 10 with `Shift` |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Y` or `Ctrl+Shift+Z` | Redo |

@@ -105,6 +105,34 @@ function order(how) { const L = P().layers, l = one(); if (!l) return; const i =
 const slideOf = l => Math.floor((l.x + l.w / 2) / P().W);
 function addSlide(i, copy) { const p = P(); if (p.slides.length >= 20) return toast('A project holds up to 20 slides', true); for (const l of p.layers) if (slideOf(l) >= i) l.x += p.W; p.slides.splice(i, 0, { id: uid(), bg: copy != null ? p.slides[copy].bg : p.slides[Math.min(i, p.slides.length - 1)].bg }); if (copy != null) p.layers.push(...p.layers.filter(l => slideOf(l) === copy).map(l => ({ ...structuredClone(l), id: uid(), x: l.x + p.W * (i - copy) }))); S.sel = []; commit(false); goSlide(i); if (glide) grow = { i, e: 0 }; fresh = still.matches ? -1 : i; insp(); top(); strip(0); }
 function delSlide(i) { const p = P(); if (p.slides.length < 2) return; p.layers = p.layers.filter(l => slideOf(l) !== i); for (const l of p.layers) if (slideOf(l) > i) l.x -= p.W; p.slides.splice(i, 1); S.sel = []; commit(false); goSlide(Math.min(i, p.slides.length - 1)); insp(); }
+// Moves a slide with its layers; the slides in between shift by one. When it is the slide in view, the view goes along with it.
+function moveSlide(i, to) {
+  const p = P(); if (i === to || !p.slides[i] || !p.slides[to]) return;
+  const order = p.slides.map((_, k) => k), at = p.layers.map(onSlide); order.splice(to, 0, order.splice(i, 1)[0]);
+  p.layers.forEach((l, k) => { l.x += (order.indexOf(at[k]) - at[k]) * p.W; }); p.slides = order.map(k => p.slides[k]);
+  if (i === cur) V.x -= (to - i) * p.W * V.z; S.sel = []; commit(false); goSlide(to); insp(); top(); strip(0);
+}
+// Dragging a slide in the bar. The bar is not rebuilt while carry is on, and a click that ends a drag does not count.
+let carry = false;
+function dragSlide(e, i) {
+  const el = e.currentTarget, bar = $('#strip'), all = [...bar.querySelectorAll('.sld')], n = all.length - 1; if (e.button || !n || carry) return;
+  const x0 = e.clientX, s0 = bar.scrollLeft, step = all[1].offsetLeft - all[0].offsetLeft, end = all[n].offsetLeft - bar.offsetLeft + step; let x = x0, to = i, raf = 0, up = false;
+  const put = (b, d) => { b.style.transform = `translateX(${d}px)`; };
+  const paint = () => {
+    const r = bar.getBoundingClientRect(); if (x > x0 && x > r.right - 40 && end > bar.scrollLeft + bar.clientWidth) bar.scrollLeft += 8; else if (x < x0 && x < r.left + 40) bar.scrollLeft -= 8;
+    const d = clamp(x - x0 + bar.scrollLeft - s0, -i * step, (n - i) * step); to = i + Math.round(d / step);
+    all.forEach((b, k) => put(b, k === i ? d : k > i && k <= to ? -step : k < i && k >= to ? step : 0)); raf = requestAnimationFrame(paint);
+  };
+  carry = true; el.setPointerCapture(e.pointerId);
+  el.onpointermove = e => { x = e.clientX; if (!raf && Math.abs(x - x0) > 4) { bar.classList.add('carry'); el.classList.add('held'); paint(); } };
+  el.onpointerup = () => { up = true; };
+  el.onlostpointercapture = () => {
+    if (!raf) { carry = false; return; } cancelAnimationFrame(raf); el.onpointermove = null; if (!up) to = i;
+    el.classList.remove('held'); all.forEach((b, k) => put(b, k === i ? (to - i) * step : k > i && k <= to ? -step : k < i && k >= to ? step : 0));
+    moveSlide(i, to); setTimeout(() => { carry = false; bar.classList.remove('carry'); strip(0); }, 160);
+  };
+}
+function slideKey(e, i) { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d || !e.ctrlKey) return; e.preventDefault(); e.stopPropagation(); const b = $('#strip').querySelectorAll('.sld')[i + d]; if (!b) return; keys = true; moveSlide(i, i + d); b.focus(); }
 
 /* ---------- pointer ---------- */
 const inside = (l, x, y) => { const [u, v] = rot(x - l.x - l.w / 2, y - l.y - l.h / 2, -(l.rot || 0)), m = l.shape && PATH[l.shape] === 'line' ? 12 / V.z : 0; return Math.abs(u) <= l.w / 2 && Math.abs(v) <= l.h / 2 + m; };
@@ -297,7 +325,7 @@ function top() {
     h('div', { class: 'zoom', role: 'group', 'aria-label': 'Zoom' }, zoom(false, 'Zoom out', 'M4 10h12'), h('button', { class: 'ghost', title: 'Back to 60%', 'aria-label': `Zoom ${Math.round(V.z * 100)}%, back to 60%`, onclick: () => zoomTo(.6) }, Math.round(V.z * 100) + '%'), zoom(true, 'Zoom in', 'M4 10h12M10 4v12')),
     native && btn('Save as file', saveFile, { title: 'Save the project with its photos and videos as one file (Ctrl+Shift+S)' }), h('button', { class: 'hot', title: 'Export (Ctrl+E)', onclick: exportDlg }, glyph(OUT, 17, 1.9), 'Export')]);
 }
-let stripT; function strip(wait = 60) { clearTimeout(stripT); stripT = setTimeout(() => { const p = P(); if (!p) return; if (drag?.moved) return strip(); burstTidy(); tidyPlayers(); for (const f of slow) f(); timed = timedNow(); swap($('#strip'), [btn('', () => addSlide(cur), { icon: 'plus', title: 'Add slide to the left' }), ...p.slides.map((s, i) => h('button', { class: 'sld' + (i === cur ? ' on' : ''), 'aria-label': `Slide ${i + 1}`, onclick: () => { S.sel = []; goSlide(i); insp(); } }, thumb(i, 80), h('i', {}, String(i + 1)))), btn('', () => addSlide(cur + 1), { icon: 'plus', title: 'Add slide to the right' }), btn('', () => addSlide(cur + 1, cur), { icon: 'dup', title: 'Duplicate slide' }), btn('', () => delSlide(cur), { icon: 'trash', title: 'Delete slide', disabled: p.slides.length < 2 }), h('span', { class: 'sp' }), videosIn().length > 0 && playAll(), ...(timed.length ? [h('input', { type: 'range', id: 'seek', min: 0, max: videoLen(timed), step: .01, value: clock(timed[0]).t, style: 'width:180px', 'aria-label': 'Time', oninput: e => { for (const l of timed) halt(l, +e.target.value); } })] : videosIn().length ? [h('span', { style: 'flex:none;width:180px' })] : [])]); if (fresh >= 0) { const b = $('#strip').querySelectorAll('.sld')[fresh]; fresh = -1; b?.animate([{ width: 0, marginRight: '-8px', opacity: 0 }, { width: b.offsetWidth + 'px', marginRight: 0, opacity: 1 }], { duration: GLIDE, easing: 'cubic-bezier(.65,0,.35,1)' }); } }, wait); }
+let stripT; function strip(wait = 60) { clearTimeout(stripT); stripT = setTimeout(() => { const p = P(); if (!p) return; if (drag?.moved || carry) return strip(); burstTidy(); tidyPlayers(); for (const f of slow) f(); timed = timedNow(); swap($('#strip'), [btn('', () => addSlide(cur), { icon: 'plus', title: 'Add slide to the left' }), ...p.slides.map((s, i) => h('button', { class: 'sld' + (i === cur ? ' on' : ''), 'aria-label': `Slide ${i + 1}`, title: p.slides.length > 1 ? 'Drag to move this slide, or press Ctrl+Left or Ctrl+Right' : '', onpointerdown: e => dragSlide(e, i), onkeydown: e => slideKey(e, i), onclick: () => { if (carry) return; S.sel = []; goSlide(i); insp(); } }, thumb(i, 80), h('i', {}, String(i + 1)))), btn('', () => addSlide(cur + 1), { icon: 'plus', title: 'Add slide to the right' }), btn('', () => addSlide(cur + 1, cur), { icon: 'dup', title: 'Duplicate slide' }), btn('', () => delSlide(cur), { icon: 'trash', title: 'Delete slide', disabled: p.slides.length < 2 }), h('span', { class: 'sp' }), videosIn().length > 0 && playAll(), ...(timed.length ? [h('input', { type: 'range', id: 'seek', min: 0, max: videoLen(timed), step: .01, value: clock(timed[0]).t, style: 'width:180px', 'aria-label': 'Time', oninput: e => { for (const l of timed) halt(l, +e.target.value); } })] : videosIn().length ? [h('span', { style: 'flex:none;width:180px' })] : [])]); if (fresh >= 0) { const b = $('#strip').querySelectorAll('.sld')[fresh]; fresh = -1; b?.animate([{ width: 0, marginRight: '-8px', opacity: 0 }, { width: b.offsetWidth + 'px', marginRight: 0, opacity: 1 }], { duration: GLIDE, easing: 'cubic-bezier(.65,0,.35,1)' }); } }, wait); }
 // The slider under the slides moves the selected video, or else the videos of this slide.
 let timed = []; const timedNow = () => { const l = one(), v = videosIn(); return v.includes(l) ? [l] : videosIn(cur); };
 // While playing, jump each player across cuts. Its clock waits while it is seeking.
