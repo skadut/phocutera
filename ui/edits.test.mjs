@@ -4,6 +4,7 @@ import { partsOf, length, locate, split, pace, spans, schedule, inOrder, period 
 import { readPreset, writePreset } from './preset.js';
 import { newMask, toMasks, active, handles, move, labOf } from './masks.js';
 import { autoWhite, whiteBalance, colourOps, mixerStage, gradingStage } from './engine/colour.js';
+import { fitSize } from './snap.js';
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
 
 test('parts play back to back and loop', () => {
@@ -59,4 +60,11 @@ test('burst photos play in the order they were taken', () => {
 });
 test('a burst that repeats is known by its few pictures', () => {
   assert.equal(period([5, 7, 9, 5, 7, 9, 5]), 3); assert.equal(period([5, 7, 9]), 3); assert.equal(period([5, 5, 7, 5, 5, 7]), 3);
+});
+test('a resize snaps its moving edge to a line, and the other side stays put', () => {
+  const o = { x: 100, y: 50, w: 200, h: 100 }, xs = [0, 400, 800], ys = [0, 300];
+  assert.deepEqual(fitSize(o, 1, 0, 304, 100, false, xs, ys, 8), { w: 300, h: 100, guides: [['x', 400]] });
+  const left = fitSize(o, -1, 0, 296, 100, false, xs, ys, 8); assert.deepEqual(left, { w: 300, h: 100, guides: [['x', 0]] }); assert.equal(o.x + o.w - left.w, 0);
+  const corner = fitSize(o, 1, 1, 304, 152, true, xs, ys, 8); near(corner.w, 300); near(corner.h / corner.w, .5); assert.equal(o.x + corner.w, 400); assert.deepEqual(corner.guides, [['x', 400]]);
+  assert.deepEqual(fitSize(o, 1, 1, 250, 130, true, xs, ys, 8), { w: 250, h: 130, guides: [] });
 });

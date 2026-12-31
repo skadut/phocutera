@@ -1,7 +1,7 @@
 :root{color-scheme:dark;--bg:#18171a;--panel:#242327;--raise:#35343a;--line:#3a393f;--trk:#4b4951;--off:#5b5962;--edge:#6b6872;--ink:#f4f2f5;--dim:#aeabb5;--hot:#e57f62;--hot-ink:#21110c;--on:#5a3429;--on-ink:#ffc4b0;--link:#f0906f;--sw-on:#c4603f;--r:8px;--bar:var(--mygo-titlebar-inset-right,0px)}
 *{box-sizing:border-box;min-width:0;scrollbar-width:thin;scrollbar-color:#4b4951 transparent}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0;overflow:hidden}
+html,body{height:100%;margin:0;overflow:hidden;touch-action:pan-x pan-y}
 body{background:var(--bg);color:var(--ink);font:14px/20px 'Instrument Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums;user-select:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:var(--raise);border:0;border-radius:var(--r);padding:8px 12px;font-size:13px;font-weight:500;cursor:pointer}

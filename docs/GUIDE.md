@@ -48,7 +48,7 @@ Photocutera opens JPEG, PNG, WebP and HEIC photos, including iPhone photos in Di
 
 Add things with the buttons on the left: media, text, shapes, frames, drawing, stickers and layers. Drop files on the canvas, or paste a picture from the clipboard.
 
-- Drag to move. A layer snaps to the slide's edges and centre; hold `Alt` to place it freely.
+- Drag to move. A layer snaps to page borders, the slide's centre and the edges of other layers. Resizing snaps to page borders and the edges of other layers. Hold `Alt` to turn snapping off.
 - Drag a corner to resize and the handle with the arrow to turn. The angle snaps every 15 degrees; hold `Shift` to always snap.
 - Hold `Shift` and click to select more than one layer.
 - **Arrange** holds the exact position, size, angle, order and alignment. You can also drag the layer in the small slide there. Numbers take a comma or a point, and the up and down keys change them by 1, or by 10 with `Shift`.
@@ -139,7 +139,7 @@ The photo file itself never changes. Cut-outs are stored as a separate mask.
 
 Select a video and open the **Video** tab.
 
-- Click the round button on a paused video to play it. While it plays, move the mouse over the video and the button comes back to pause it. You can also use the small picture of the video at the top of the right panel, or press `Space`. Each video plays and pauses on its own. `Space` works on the selected video, or on all videos when none is selected. The slider under the slides moves through the selected video, or the videos of the slide you are on. Exported slides always start all their videos together. The app remembers your choice: if you left it playing, videos also play when you open a project. Bursts play by themselves until you pause.
+- Click the round button on a paused video to play it. While it plays, move the mouse over the video and the button comes back to pause it. You can also use the small picture of the video at the top of the right panel, or press `Space`. Each video plays and pauses on its own. `Space` works on the selected video, or on all videos when none is selected. The play button next to the slides starts or pauses all videos and bursts together. The slider beside it moves through the selected video, or the videos of the slide you are on. Exported slides always start all their videos together. The app remembers your choice: if you left it playing, videos also play when you open a project. Bursts play by themselves until you pause.
 - **Split at the playhead** cuts a part in two where playback stands.
 - Each part has a start, an end and a speed. **Earlier** and **Later** change the order. **Delete** removes a part; the file stays whole.
 - **Speed** plays a part at 75, 50 or 25 percent. The sound slows down with it. Slow motion repeats the frames that are there, so video filmed at 60 or 120 frames per second looks smoothest.
@@ -189,6 +189,8 @@ Photocutera does not post for you, and Instagram may compress the files again.
 |---|---|
 | `Space` | Play or pause the selected video, or all videos. Hold it and drag to move around |
 | `Ctrl` + wheel | Zoom. The top bar has buttons for it too; click the percentage to go back to 60% |
+| Pinch on the touchpad | Zoom all slides in or out, around the pointer. Two fingers move the canvas |
+| Scroll on the zoom buttons | Zoom with two fingers or the wheel |
 | `Ctrl+0` | Fit to window |
 | `Left`, `Right` | Previous or next slide when nothing is selected |
 | Arrow keys | Move the selected layer by 1 pixel, or 10 with `Shift` |

@@ -50,7 +50,8 @@ func main() {
 		pages.ServeHTTP(w, r)
 	})
 	mygo.App.WhenReady(func() {
-		win := mygo.NewWindow(mygo.WindowOptions{Title: "Photocutera", URL: "/", Width: 1440, Height: 900, MinWidth: 1040, MinHeight: 640, Maximized: true, Hidden: true, BackgroundColor: "#18171a", TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: 51})
+		win := mygo.NewWindow(mygo.WindowOptions{Title: "Photocutera", URL: "/", Width: 1440, Height: 900, MinWidth: 1040, MinHeight: 640, Maximized: true, Hidden: true, BackgroundColor: "#18171a", TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: 51,
+			Page: mygo.PageOptions{PinchZoom: true}}) // or a touchpad pinch never reaches the page, which zooms the canvas with it
 		win.SetWindowButtonsTheme(mygo.ThemeDark)
 		b.win = win
 		p := win.Page()
