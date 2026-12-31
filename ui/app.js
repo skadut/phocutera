@@ -148,16 +148,23 @@ const around = l => { const p = P(), s = slideOf(l); return [p.layers.filter(o =
 // Lines with their length between things that are the same distance apart.
 function drawGaps(c) {
   c.save(); c.strokeStyle = '#e57f62'; c.lineWidth = 1.5; c.font = '600 11px "Instrument Sans", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  for (const { axis, from, to, at } of gaps) {
+  for (const { axis, from, to, at, off } of gaps) {
+    c.strokeStyle = off ? '#77757d' : '#e57f62';
     const row = axis === 'x', pt = (v, d = 0) => { const [x, y] = row ? W2S(v, at) : W2S(at, v); return row ? [x, y + d] : [x + d, y]; }, text = show(to - from, 0), w = c.measureText(text).width + 10, [x, y] = pt((from + to) / 2, row ? -16 : w / 2 + 8);
-    c.beginPath(); for (const [a, b] of [[pt(from), pt(to)], [pt(from, -5), pt(from, 5)], [pt(to, -5), pt(to, 5)]]) { c.moveTo(...a); c.lineTo(...b); } c.stroke(); c.fillStyle = '#e57f62'; c.beginPath(); c.roundRect(x - w / 2, y - 9, w, 18, 4); c.fill(); c.fillStyle = '#1b1a1d'; c.fillText(text, x, y + .5);
+    c.beginPath(); for (const [a, b] of [[pt(from), pt(to)], [pt(from, -5), pt(from, 5)], [pt(to, -5), pt(to, 5)]]) { c.moveTo(...a); c.lineTo(...b); } c.stroke(); c.fillStyle = off ? '#3a383f' : '#e57f62'; c.beginPath(); c.roundRect(x - w / 2, y - 9, w, 18, 4); c.fill(); c.fillStyle = off ? '#ffffff' : '#1b1a1d'; c.fillText(text, x, y + .5);
   } c.restore();
+}
+// The keyboard moves by exact steps and never snaps, so it shows every gap of the layer, and the lines its edges are on, until a moment after the last step.
+let rulerT; const noRuler = () => { clearTimeout(rulerT); if (!drag && (gaps.length || guides.length)) { gaps = []; guides = []; need = true; } };
+function ruler(l) {
+  const { xs, ys } = snapLines(l), mid = slideOf(l) * P().W + P().W / 2, on = (ax, vals, cand) => vals.map(v => nearest(v, cand, .5)).filter(v => v != null).slice(0, 1).map(v => [ax, v]);
+  guides = [...on('x', [l.x, l.x + l.w / 2, l.x + l.w], [...xs, mid]), ...on('y', [l.y, l.y + l.h / 2, l.y + l.h], [...ys, P().H / 2])]; gaps = equalGaps(l, ...around(l), .5, true); need = true; clearTimeout(rulerT); rulerT = setTimeout(noRuler, 1500);
 }
 function snap(l) { const p = P(), t = SNAP_PX / V.z, si = slideOf(l) * p.W, { xs, ys } = snapLines(l), by = around(l), go = (ax, vals, cand) => {
   let best; const take = (v, list, line) => { const c = nearest(v, list, t); if (c !== null && (!best || Math.abs(c - v) < Math.abs(best[0]) - .01)) best = [c - v, line && c]; }; for (const v of vals) take(v, cand, true);
   if (!l.rot) { const s = gapSpots(l, ...by)[ax]; take(vals[0], s.lead); take(vals[1], s.mid); take(vals[2], s.trail); } if (best) { l[ax] += best[0]; if (best[1] != null) guides.push([ax, best[1]]); } }; go('x', [l.x, l.x + l.w / 2, l.x + l.w], [...xs, si + p.W / 2]); go('y', [l.y, l.y + l.h / 2, l.y + l.h], [...ys, p.H / 2]); if (!l.rot) gaps = equalGaps(l, ...by); }
 cv.addEventListener('pointerdown', e => {
-  cv.focus(); cv.setPointerCapture(e.pointerId); const [sx, sy] = pos(e), [x, y] = S2W(sx, sy); let m = S.mode;
+  noRuler(); cv.focus(); cv.setPointerCapture(e.pointerId); const [sx, sy] = pos(e), [x, y] = S2W(sx, sy); let m = S.mode;
   if (space_ || e.button === 1) return drag = { k: 'pan', sx, sy, x0: (glide = grow = null, V.x), y0: V.y };
   if (m?.kind === 'draw') { m.pts = [x, y]; return drag = { k: 'draw' }; }
   if (m?.path) { m.path = [[x, y]]; return drag = { k: 'lasso' }; }
@@ -709,13 +716,13 @@ async function home() {
 
 /* ---------- keys, drop, start ---------- */
 let copied = []; addEventListener('keydown', e => {
-  if (!S.P || app.hidden || $('#dlg').open) return; const typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range', c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(); if (typing) { if (e.key === 'Escape') e.target.blur(); return; }
+  if (!S.P || app.hidden || $('#dlg').open) return; const typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range', c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(); if (typing) { if (e.key === 'Escape') e.target.blur(); return; } noRuler();
   if (keys && e.target.matches?.('button,input') && (k === ' ' || k === 'enter' || (e.target.type === 'range' && k.startsWith('arrow')))) return; // the control you tabbed to gets the key
   const go = (f, ...a) => { e.preventDefault(); f(...a); };
   if (c && k === 'z') return go(step, e.shiftKey ? 1 : -1); if (c && k === 'y') return go(step, 1); if (c && k === 'd') return go(dup); if (c && k === 'e') return go(exportDlg); if (c && k === 's' && e.shiftKey && native) return go(saveFile); if (c && k === 's') return go(guard(async () => { await save(); toast('Saved'); })); if (c && k === '0') return go(fit); if (c && k === 'a') return go(() => { S.sel = P().layers.filter(l => !l.locked).map(l => l.id); insp(); need = true; });
   if (c && k === 'c') { copied = structuredClone(sel()); return; } if (c && k === 'v' && copied.length) return go(() => { const n = copied.map(l => ({ ...structuredClone(l), id: uid(), x: l.x + 30, y: l.y + 30 })); P().layers.push(...n); S.sel = n.map(l => l.id); commit(); });
   if (k === 'delete' || k === 'backspace') return go(S.mode?.kind === 'mask' ? () => { const { l, m } = S.mode; l.dev.masks = l.dev.masks.filter(x => x !== m); commit(); } : del); if (k === 'escape') return go(() => { if (S.mode?.kind === 'mask') { maskId = 0; insp(); } else if (S.mode) endMode(false); else { S.sel = []; insp(); } need = true; }); if (k === 'enter' && S.mode && S.mode.kind !== 'mask') return go(endMode); if (k === '[') return go(order, 'down'); if (k === ']') return go(order, 'up');
-  if (k === ' ') { e.preventDefault(); if (e.repeat) return; space_ = true; cv.style.cursor = 'grab'; return; } const a = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k]; if (a) return go(() => { if (!sel().length) return goSlide(cur + a[0]); const n = e.shiftKey ? 10 : 1; for (const l of sel()) if (!l.locked) { l.x += a[0] * n; l.y += a[1] * n; } commit(); });
+  if (k === ' ') { e.preventDefault(); if (e.repeat) return; space_ = true; cv.style.cursor = 'grab'; return; } const a = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k]; if (a) return go(() => { if (!sel().length) return goSlide(cur + a[0]); const n = e.shiftKey ? 10 : 1; for (const l of sel()) if (!l.locked) { l.x += a[0] * n; l.y += a[1] * n; } commit(); const l = one(); if (l && !l.locked && !l.rot && !S.mode) ruler(l); });
 });
 addEventListener('keyup', e => { if (e.key === ' ' && space_) { space_ = false; if (!S.mode) cv.style.cursor = ''; syncMask(); if (S.P && !drag && videosIn().length) play(picked()); } });
 addEventListener('paste', e => { const f = [...e.clipboardData.files]; if (S.P && f.length) guard(importFiles)(f); });

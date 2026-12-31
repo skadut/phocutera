@@ -65,7 +65,8 @@ export function gapSpots(b, others, page) {
   }
   return out;
 }
-export function equalGaps(b, others, page, eps = .5) {
+// all: also return the gaps of b that match nothing, marked with off.
+export function equalGaps(b, others, page, eps = .5, all = false) {
   const out = new Set();
   for (const k of ['x', 'y']) {
     const [p, n, c, cn] = axes[k], bs = b[p], be = bs + b[n], { G, L, R, prev, next } = chain(b, others, page, k), own = [], size = g => g.to - g.from;
@@ -73,7 +74,7 @@ export function equalGaps(b, others, page, eps = .5) {
     if (next - be > 1) own.push({ axis: k, from: be, to: next, at: mid(b, R, c, cn, page) });
     for (const g of own) {
       const eq = [g, ...own.filter(h => h !== g && Math.abs(size(h) - size(g)) <= eps), ...G.filter(h => Math.abs(size(h) - size(g)) <= eps)];
-      if (eq.length > 1) eq.forEach(h => out.add(h));
+      if (eq.length > 1) eq.forEach(h => out.add(h)); else if (all) out.add({ ...g, off: true });
     }
   }
   return [...out];

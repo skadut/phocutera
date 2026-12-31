@@ -300,7 +300,7 @@ You need Windows 10 or 11.
 ### 1. Download and install
 
 1. Open the [latest release](https://github.com/skadut/phocutera/releases/latest) and download the file that starts with `photocutera-setup` (28 MB).
-2. Double-click it in your Downloads folder. It installs for your user only and does not ask for administrator rights. The installer is not signed, so Windows may show a warning first.
+2. Double-click it in your Downloads folder. It installs for your user only and does not ask for administrator rights. The installer is not signed, so Windows may show a warning first. If Photocutera is already there, the button says **Update** instead, or **Repair** for the same version. Your projects stay either way.
 3. Open Photocutera from the Start menu. To keep it on the taskbar, right-click its icon there and choose **Pin to taskbar**.
 
 The app goes to `%LOCALAPPDATA%\Programs\Photocutera` and your projects to `%APPDATA%\Photocutera`. To remove the app, open Windows **Settings**, then **Apps**.
@@ -330,7 +330,7 @@ The result is in the `dist\windows-amd64` folder of the project:
 phocutera\
   dist\
     windows-amd64\
-      photocutera-setup-0.7.1-amd64.exe   the installer
+      photocutera-setup-0.7.2-amd64.exe   the installer
       Photocutera.exe                     the app without installing, needs the folders next to it
 ```
 

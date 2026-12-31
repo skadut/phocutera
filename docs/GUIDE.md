@@ -51,7 +51,7 @@ Photocutera opens JPEG, PNG, WebP and HEIC photos, including iPhone photos in Di
 Add things with the buttons on the left: media, text, shapes, frames, drawing, stickers and layers. Drop files on the canvas, or paste a picture from the clipboard.
 
 - Drag to move. A layer snaps to page borders, the slide's centre and the edges of other layers. Resizing snaps to page borders and the edges of other layers. Hold `Alt` to turn snapping off.
-- Layers also snap to equal gaps, while you move or resize them. Lines with a number show which gaps match, for example the space above one photo and below another. The number is the gap in slide pixels.
+- Layers also snap to equal gaps, while you move or resize them. Lines with a number show which gaps match, for example the space above one photo and below another. The number is the gap in slide pixels. With the arrow keys nothing snaps: every gap shows in grey, and turns orange when it matches another.
 - Drag a corner to resize and the handle with the arrow to turn. The angle snaps every 15 degrees; hold `Shift` to always snap.
 - Hold `Shift` and click to select more than one layer.
 - **Arrange** holds the exact position, size, angle, order and alignment. You can also drag the layer in the small slide there. Numbers take a comma or a point, and the up and down keys change them by 1, or by 10 with `Shift`.

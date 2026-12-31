@@ -97,6 +97,8 @@ test('a resize that moves the top edge to the opp position makes both gaps equal
 test('gaps that match nothing give no segments', () => {
   const page = { x: 0, y: 0, w: 600, h: 800 }, A = { x: 80, y: 42, w: 400, h: 100 };
   assert.deepEqual(equalGaps({ x: 80, y: 300, w: 400, h: 100 }, [A], page), []);
+  const all = equalGaps({ x: 80, y: 300, w: 400, h: 100 }, [A], page, .5, true); // the keyboard asks for all of them
+  assert.deepEqual(all.map(g => [g.axis, g.to - g.from, g.off]), [['x', 80, true], ['x', 120, true], ['y', 158, true], ['y', 400, true]]);
 });
 test('a box centred alone on the page has equal gaps on both axes', () => {
   assert.deepEqual(equalGaps({ x: 100, y: 300, w: 400, h: 200 }, [], { x: 0, y: 0, w: 600, h: 800 }), [{ axis: 'x', from: 0, to: 100, at: 400 }, { axis: 'x', from: 500, to: 600, at: 400 }, { axis: 'y', from: 0, to: 300, at: 300 }, { axis: 'y', from: 500, to: 800, at: 300 }]);
