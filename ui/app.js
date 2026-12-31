@@ -8,7 +8,7 @@ import { length, locate, split, pace, spans, stem, inOrder } from './clips.js';
 import { KINDS, ADJ, newMask, handles, lines, move } from './masks.js';
 import { makeMatte } from './videomatte.js';
 import { makeBurst, photo, frame as burstFrame, cover } from './burst.js';
-import { near as nearest, fitSize } from './snap.js';
+import { near as nearest, fitSize, gapSpots, equalGaps } from './snap.js';
 
 /* ---------- small helpers ---------- */
 const $ = s => document.querySelector(s), app = $('#app'), cv = $('#cv');
@@ -32,7 +32,7 @@ const P = () => S.P, sel = () => S.sel.map(id => P().layers.find(l => l.id === i
 const dlg = (...kids) => { const d = $('#dlg'); d.replaceChildren(...kids); d.showModal(); return d; };
 
 /* ---------- view and drawing loop ---------- */
-const V = { x: 40, y: 40, z: .4 }; let need = true, cur = 0, guides = [], calm = 0;
+const V = { x: 40, y: 40, z: .4 }; let need = true, cur = 0, guides = [], gaps = [], calm = 0;
 const DPR = () => devicePixelRatio || 1; S.dirty = () => { need = true; }; S.changed = () => strip(); // thumbnails drawn before the colour or cut-out was ready
 // Use the wide-gamut canvas only on screens that can show it; exports choose their own colour space.
 const SCREEN = matchMedia('(color-gamut: p3)').matches ? 'display-p3' : 'srgb', cctx = () => cv.getContext('2d', { colorSpace: SCREEN });
@@ -64,14 +64,15 @@ function frame(ts) {
   if (cropL) { const a = asset(cropL), g = region(cropL, a), k = cropL.w / g.w; c.save(); c.translate(cropL.x + cropL.w / 2, cropL.y + cropL.h / 2); c.rotate((cropL.rot || 0) * Math.PI / 180); c.translate(-cropL.w / 2, -cropL.h / 2); c.globalAlpha = .35; const o = new Path2D(); o.rect(-g.x * k, -g.y * k, a.w * k, a.h * k); o.rect(0, 0, cropL.w, cropL.h); c.clip(o, 'evenodd'); c.drawImage(a.video ? picture(cropL) : lookOf(cropL), -g.x * k, -g.y * k, a.w * k, a.h * k); c.restore(); }
   c.restore(); c.save(); c.scale(d, d);
   c.strokeStyle = '#e57f62aa'; c.setLineDash([5, 5]); for (let i = 1; i < p.slides.length; i++) { const [x, y] = W2S((i - (grow && i > grow.i ? 1 - grow.e : 0)) * p.W, 0); c.beginPath(); c.moveTo(x, y - 10); c.lineTo(x, y + p.H * V.z + 10); c.stroke(); } c.setLineDash([]);
-  c.strokeStyle = '#e57f62'; for (const [ax, v] of guides) { c.beginPath(); if (ax === 'x') { const [x] = W2S(v, 0); c.moveTo(x, V.y); c.lineTo(x, V.y + p.H * V.z); } else { const [, y] = W2S(0, v); c.moveTo(V.x, y); c.lineTo(V.x + p.W * p.slides.length * V.z, y); } c.stroke(); }
+  c.strokeStyle = '#e57f62'; for (const [ax, v] of guides) { c.beginPath(); if (ax === 'x') { const [x] = W2S(v, 0); c.moveTo(x, V.y); c.lineTo(x, V.y + p.H * V.z); } else { const [, y] = W2S(0, v); c.moveTo(V.x, y); c.lineTo(V.x + p.W * p.slides.length * V.z, y); } c.stroke(); } drawGaps(c);
   if (S.mode?.mask) { const m = S.mode, l = m.l; c.save(); const [cx, cy] = W2S(l.x + l.w / 2, l.y + l.h / 2); c.translate(cx, cy); c.rotate((l.rot || 0) * Math.PI / 180); c.scale(l.fx ? -1 : 1, l.fy ? -1 : 1); const a = asset(l), g = region(l, a), k = l.w * V.z / g.w; c.beginPath(); c.rect(-l.w * V.z / 2, -l.h * V.z / 2, l.w * V.z, l.h * V.z); c.clip(); c.globalAlpha = .5; c.drawImage(m.mask, -l.w * V.z / 2 - g.x * k, -l.h * V.z / 2 - g.y * k, a.w * k, a.h * k); c.restore(); }
   if (S.mode?.kind === 'mask') drawMask(c, S.mode);
   if (S.mode?.path?.length > 1) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); S.mode.path.forEach(([x, y], i) => { const q = W2S(x, y); i ? c.lineTo(...q) : c.moveTo(...q); }); c.stroke(); }
   if (!S.mode || cropL) for (const l of sel()) {
     c.strokeStyle = '#e57f62'; c.lineWidth = 1.5; c.beginPath(); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach((q, i) => { const s = corner(l, ...q); i ? c.lineTo(...s) : c.moveTo(...s); }); c.closePath(); c.stroke();
-    if (!one() || l.locked) continue; c.fillStyle = '#fff'; for (const [x, y] of HAND) { if (l.type === 'text' && !x) continue; const s = corner(l, x, y); c.beginPath(); c.arc(...s, x && y ? 5.5 : 4, 0, 7); c.fill(); c.stroke(); } if (!cropL) { c.save(); c.translate(...rotPt(l)); c.beginPath(); c.arc(0, 0, 12, 0, 7); c.fill(); c.stroke(); c.translate(-7.8, -7.8); c.scale(.65, .65); c.strokeStyle = '#1b1a1d'; c.lineWidth = 2.6; c.lineCap = c.lineJoin = 'round'; c.stroke(ROT); c.restore(); }
+    if (!one() || l.locked) continue; c.fillStyle = '#fff'; for (const [x, y] of HAND) { if (l.type === 'text' && !x) continue; const s = corner(l, x, y); c.beginPath(); c.arc(...s, x && y ? 5.5 : 4, 0, 7); c.fill(); c.stroke(); } if (!cropL && !gaps.length) { c.save(); c.translate(...rotPt(l)); c.beginPath(); c.arc(0, 0, 12, 0, 7); c.fill(); c.stroke(); c.translate(-7.8, -7.8); c.scale(.65, .65); c.strokeStyle = '#1b1a1d'; c.lineWidth = 2.6; c.lineCap = c.lineJoin = 'round'; c.stroke(ROT); c.restore(); }
   }
+  const spot = !S.mode && centreOf(one()); if (spot) for (const [w, col] of [[4.5, '#1b1a1d'], [2, '#ffffff']]) { const r = one().type === 'video' ? PLAYR + 6 : 10; c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.arc(...spot, r, 0, 7); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(spot[0] + i * (r - 5), spot[1] + j * (r - 5)); c.lineTo(spot[0] + i * (r + 5), spot[1] + j * (r + 5)); } c.stroke(); }
   for (const [x, y, l] of playSpots()) { const on = clock(l).on; if (on && ts - overAt > 1500) continue; c.fillStyle = '#1b1a1dcc'; c.beginPath(); c.arc(x, y, PLAYR, 0, 7); c.fill(); c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#ffffff'; if (on) { c.fillRect(x - 9, y - 10, 6, 20); c.fillRect(x + 3, y - 10, 6, 20); continue; } c.beginPath(); c.moveTo(x - 7, y - 11); c.lineTo(x + 12, y); c.lineTo(x - 7, y + 11); c.closePath(); c.fill(); }
   if (S.mode?.m?.kind === 'brush') S.mode.size = brushPx(S.mode.l); if (S.mode?.size && S.mode.at) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(...S.mode.at, S.mode.size / 2, 0, 7); c.stroke(); } c.restore();
   for (const f of live) f();
@@ -142,7 +143,19 @@ const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.l
 const SNAP_PX = 8; // reach in screen px, for moving and resizing
 // Lines a layer's edges snap to: every page border, and the edges of the other layers.
 const snapLines = l => { const p = P(), xs = Array.from({ length: p.slides.length + 1 }, (_, i) => i * p.W), ys = [0, p.H]; for (const o of p.layers) if (o !== l && !o.rot && !o.hidden) { xs.push(o.x, o.x + o.w); ys.push(o.y, o.y + o.h); } return { xs, ys }; };
-function snap(l) { const p = P(), t = SNAP_PX / V.z, si = slideOf(l) * p.W, { xs, ys } = snapLines(l); guides = []; const go = (ax, vals, cand) => { let best; for (const v of vals) { const c = nearest(v, cand, t); if (c !== null && (!best || Math.abs(c - v) < Math.abs(best[0]))) best = [c - v, c]; } if (best) { l[ax] += best[0]; guides.push([ax, best[1]]); } }; go('x', [l.x, l.x + l.w / 2, l.x + l.w], [...xs, si + p.W / 2]); go('y', [l.y, l.y + l.h / 2, l.y + l.h], [...ys, p.H / 2]); }
+// Boxes to compare gaps with: the other layers of the same slide, and the slide.
+const around = l => { const p = P(), s = slideOf(l); return [p.layers.filter(o => o !== l && !o.rot && !o.hidden && slideOf(o) === s), { x: s * p.W, y: 0, w: p.W, h: p.H }]; };
+// Lines with their length between things that are the same distance apart.
+function drawGaps(c) {
+  c.save(); c.strokeStyle = '#e57f62'; c.lineWidth = 1.5; c.font = '600 11px "Instrument Sans", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (const { axis, from, to, at } of gaps) {
+    const row = axis === 'x', pt = (v, d = 0) => { const [x, y] = row ? W2S(v, at) : W2S(at, v); return row ? [x, y + d] : [x + d, y]; }, text = show(to - from, 0), w = c.measureText(text).width + 10, [x, y] = pt((from + to) / 2, row ? -16 : w / 2 + 8);
+    c.beginPath(); for (const [a, b] of [[pt(from), pt(to)], [pt(from, -5), pt(from, 5)], [pt(to, -5), pt(to, 5)]]) { c.moveTo(...a); c.lineTo(...b); } c.stroke(); c.fillStyle = '#e57f62'; c.beginPath(); c.roundRect(x - w / 2, y - 9, w, 18, 4); c.fill(); c.fillStyle = '#1b1a1d'; c.fillText(text, x, y + .5);
+  } c.restore();
+}
+function snap(l) { const p = P(), t = SNAP_PX / V.z, si = slideOf(l) * p.W, { xs, ys } = snapLines(l), by = around(l), go = (ax, vals, cand) => {
+  let best; const take = (v, list, line) => { const c = nearest(v, list, t); if (c !== null && (!best || Math.abs(c - v) < Math.abs(best[0]) - .01)) best = [c - v, line && c]; }; for (const v of vals) take(v, cand, true);
+  if (!l.rot) { const s = gapSpots(l, ...by)[ax]; take(vals[0], s.lead); take(vals[1], s.mid); take(vals[2], s.trail); } if (best) { l[ax] += best[0]; if (best[1] != null) guides.push([ax, best[1]]); } }; go('x', [l.x, l.x + l.w / 2, l.x + l.w], [...xs, si + p.W / 2]); go('y', [l.y, l.y + l.h / 2, l.y + l.h], [...ys, p.H / 2]); if (!l.rot) gaps = equalGaps(l, ...by); }
 cv.addEventListener('pointerdown', e => {
   cv.focus(); cv.setPointerCapture(e.pointerId); const [sx, sy] = pos(e), [x, y] = S2W(sx, sy); let m = S.mode;
   if (space_ || e.button === 1) return drag = { k: 'pan', sx, sy, x0: (glide = grow = null, V.x), y0: V.y };
@@ -150,9 +163,10 @@ cv.addEventListener('pointerdown', e => {
   if (m?.path) { m.path = [[x, y]]; return drag = { k: 'lasso' }; }
   if (m?.mask) { m.last = toPhoto(m.l, x, y); dab(m, m.last, m.last); need = true; return drag = { k: 'brush' }; }
   if (m?.kind === 'mask') { const d = maskDown(m, sx, sy, x, y); if (d) return drag = d; m = S.mode; }
+  if (m?.kind === 'subject') { if (inside(m.l, x, y)) subjectAt(m, toPhoto(m.l, x, y)); else endMode(); return drag = { k: 'none' }; }
   const l = one();
   if (l && !l.locked) {
-    if (!m && onRot(l, sx, sy)) return drag = { k: 'rot', l };
+    if (!m && onRot(l, sx, sy)) return drag = { k: 'rot', l }; if (!m && onCentre(l, sx, sy)) return drag = { k: 'centre', l };
     for (const [hx, hy] of HAND) { if (l.type === 'text' && !hx) continue; const s = corner(l, hx, hy); if (Math.hypot(sx - s[0], sy - s[1]) < 11) { const a = asset(l), g = a && region(l, a); return drag = { k: m ? 'crop' : 'size', l, hx, hy, x, y, o: structuredClone(l), g, s: g && l.w / g.w }; } }
   }
   if (m?.kind === 'crop') { if (inside(m.l, x, y)) { const a = asset(m.l), g = region(m.l, a); return drag = { k: 'pan-photo', l: m.l, x, y, g, a, s: m.l.w / g.w }; } endMode(); return; }
@@ -160,15 +174,20 @@ cv.addEventListener('pointerdown', e => {
   const was = S.sel + '|' + cur; if (e.shiftKey) S.sel = S.sel.includes(t.id) ? S.sel.filter(i => i !== t.id) : [...S.sel, t.id]; else if (!S.sel.includes(t.id)) S.sel = [t.id]; cur = Math.max(0, Math.min(P().slides.length - 1, slideOf(t))); if (S.sel + '|' + cur !== was) { insp(); strip(); } need = true; drag = { k: 'move', x, y, o: sel().map(l => [l, l.x, l.y]) };
 });
 cv.addEventListener('pointermove', e => {
-  const [sx, sy] = pos(e), [x, y] = S2W(sx, sy), m = S.mode; if (m?.size) { m.at = [sx, sy]; need = true; } if (!drag) { hover(sx, sy); const l = one(); if (!m && !space_) cv.style.cursor = l && !l.locked && onRot(l, sx, sy) ? 'grab' : onPlay(sx, sy) ? 'pointer' : ''; return; } if (tap) { if (Math.hypot(sx - tap[0], sy - tap[1]) < 4) return; tap = null; } need = true; const d = drag, l = d.l; if ((d.k === 'stroke' || d.k === 'mask') && m?.m !== d.m) return; d.moved = true;
+  const [sx, sy] = pos(e), [x, y] = S2W(sx, sy), m = S.mode; if (m?.size) { m.at = [sx, sy]; need = true; } if (!drag) { hover(sx, sy); const l = one(); if (!m && !space_) cv.style.cursor = l && !l.locked && onRot(l, sx, sy) ? 'grab' : onCentre(l, sx, sy) ? 'move' : onPlay(sx, sy) ? 'pointer' : ''; return; } if (tap) { if (Math.hypot(sx - tap[0], sy - tap[1]) < 4) return; tap = null; } need = true; guides = []; gaps = []; const d = drag, l = d.l; if ((d.k === 'stroke' || d.k === 'mask') && m?.m !== d.m) return; d.moved = true;
   if (d.k === 'pan') { V.x = d.x0 + sx - d.sx; V.y = d.y0 + sy - d.sy; }
   if (d.k === 'move') { for (const [q, a, b] of d.o) { q.x = a + x - d.x; q.y = b + y - d.y; } if (d.o.length === 1 && !e.altKey) snap(d.o[0][0]); }
+  if (d.k === 'centre') { setDragging(true); const a = asset(l), q = toPhoto(l, x, y); l.motion.x = clamp(q[0] / a.w, 0, 1); l.motion.y = clamp(q[1] / a.h, 0, 1); }
   if (d.k === 'rot') { const [cx, cy] = W2S(l.x + l.w / 2, l.y + l.h / 2); let a = Math.atan2(sy - cy, sx - cx) * 180 / Math.PI - 90; const n = Math.round(a / 15) * 15; if (e.shiftKey || Math.abs(a - n) < 2) a = n; l.rot = +(((a + 540) % 360) - 180).toFixed(1); }
   if (d.k === 'size' || d.k === 'crop') {
     const o = d.o, [dx, dy] = rot(x - d.x, y - d.y, -(o.rot || 0)); let w = Math.max(12, o.w + d.hx * dx), hh = Math.max(12, o.h + d.hy * dy);
     const keep = d.k === 'size' && d.hx && d.hy && (o.type !== 'shape' || e.shiftKey) !== (e.shiftKey && o.type !== 'shape');
     if (keep) { const k = Math.max(w / o.w, hh / o.h); w = o.w * k; hh = o.h * k; }
-    if (d.k === 'size') { const { xs, ys } = snapLines(l), f = e.altKey || o.rot ? { w, h: hh, guides: [] } : fitSize(o, d.hx, d.hy, w, hh, keep, xs, ys, SNAP_PX / V.z); w = f.w; hh = f.h; guides = f.guides; }
+    if (d.k === 'size' && !e.altKey && !o.rot) {
+      const { xs, ys } = snapLines(l), by = around(l), s = gapSpots({ x: d.hx < 0 ? o.x + o.w - w : o.x, y: d.hy < 0 ? o.y + o.h - hh : o.y, w, h: hh }, ...by), side = (q, dir) => { const k = dir < 0 ? 'lead' : 'trail'; return dir ? [...q[k], q.opp[k]].filter(v => v != null) : []; };
+      const f = fitSize(o, d.hx, d.hy, w, hh, keep, [...xs, ...side(s.x, d.hx)], [...ys, ...side(s.y, d.hy)], SNAP_PX / V.z); w = f.w; hh = f.h; guides = f.guides.filter(([ax, v]) => (ax === 'x' ? xs : ys).includes(v));
+      if (o.type !== 'text') gaps = equalGaps({ x: d.hx < 0 ? o.x + o.w - w : o.x, y: d.hy < 0 ? o.y + o.h - hh : o.y, w, h: hh }, ...by);
+    }
     if (keep && o.type === 'text') l.size = o.size * (w / o.w);
     if (d.k === 'crop') { const a = asset(l); w = Math.min(w, (d.hx > 0 ? a.w - d.g.x : d.hx < 0 ? d.g.x + d.g.w : d.g.w) * d.s); hh = Math.min(hh, (d.hy > 0 ? a.h - d.g.y : d.hy < 0 ? d.g.y + d.g.h : d.g.h) * d.s); }
     l.w = w; l.h = hh; if (l.type === 'text') layoutText(l); const [ox, oy] = rot(d.hx * (l.w - o.w) / 2, l.type === 'text' && !d.hy ? (l.h - o.h) / 2 : d.hy * (l.h - o.h) / 2, o.rot || 0); l.x = o.x + o.w / 2 + ox - l.w / 2; l.y = o.y + o.h / 2 + oy - l.h / 2;
@@ -178,7 +197,7 @@ cv.addEventListener('pointermove', e => {
   if (d.k === 'stroke') strokeTo(d, x, y); if (d.k === 'mask') { setDragging(true); const a = asset(m.l); move(m.m, d.h, d.from, toPhoto(m.l, x, y), a.w, a.h, d.was); }
   if (d.k === 'draw') { m.pts.push(x, y); m.live = mkStroke(m); } if (d.k === 'lasso') m.path.push([x, y]); if (d.k === 'brush') { const q = toPhoto(m.l, x, y); dab(m, m.last, q); m.last = q; }
 });
-for (const up of ['pointerup', 'pointercancel']) cv.addEventListener(up, () => { const d = drag, m = S.mode; drag = null; guides = []; need = true; if (!d) return; if (d.k === 'draw') { if (!m.live) m.live = mkStroke({ ...m, pts: [...m.pts, ...m.pts] }); const l = m.live; m.live = null; P().layers.push(l); commit(); return; } if ((d.k === 'stroke' || d.k === 'mask') && m?.m !== d.m) return setDragging(false); if (d.k === 'stroke') { m.m.strokes.push(d.s); return commit(); } if (d.k === 'mask') { setDragging(false); return d.moved && commit(); } if (d.k === 'none') return; if (d.k === 'lasso') return lassoDone(); if (d.k === 'brush') { if (m.kind === 'erase') paintErase(m); return; } if (d.moved && d.k !== 'pan') commit(); });
+for (const up of ['pointerup', 'pointercancel']) cv.addEventListener(up, () => { const d = drag, m = S.mode; drag = null; guides = []; gaps = []; need = true; if (!d) return; if (d.k === 'draw') { if (!m.live) m.live = mkStroke({ ...m, pts: [...m.pts, ...m.pts] }); const l = m.live; m.live = null; P().layers.push(l); commit(); return; } if ((d.k === 'stroke' || d.k === 'mask') && m?.m !== d.m) return setDragging(false); if (d.k === 'stroke') { m.m.strokes.push(d.s); return commit(); } if (d.k === 'mask') { setDragging(false); return d.moved && commit(); } if (d.k === 'none') return; if (d.k === 'centre') setDragging(false); if (d.k === 'lasso') return lassoDone(); if (d.k === 'brush') { if (m.kind === 'erase') paintErase(m); return; } if (d.moved && d.k !== 'pan') commit(); });
 cv.addEventListener('dblclick', e => { if (S.mode) return; const l = hit(...S2W(...pos(e))); if (!l) return; if (l.type === 'text') { insp(); $('#txt')?.focus(); $('#txt')?.select(); } else if (l.type === 'image' || l.type === 'video') l.src ? crop(l) : addMedia(IMG + ',' + VID); });
 // A touchpad pinch arrives as a wheel with ctrlKey while no Ctrl or Meta key is down.
 let modDown = false; addEventListener('keydown', e => { modDown = e.ctrlKey || e.metaKey; }, true); addEventListener('keyup', e => { modDown = e.ctrlKey || e.metaKey; }, true); addEventListener('blur', () => { modDown = false; });
@@ -203,7 +222,7 @@ function lasso(l) { S.mode = { kind: 'lasso', l, path: [] }; $('#hint').textCont
 const lassoDone = guard(async () => { const { l, path } = S.mode; if (path.length < 8) return; const a = asset(l), k = Math.min(1, 4096 / Math.max(a.w, a.h)), c = mk(a.w * k, a.h * k), x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath(); for (const p of path) { const q = toPhoto(l, ...p); x.lineTo(q[0] * k, q[1] * k); } x.closePath(); x.fill(); l.matte = (await canvasAsset(c, 'mask.png')).id; endMode(); });
 
 /* ---------- AI (desktop only) ---------- */
-const PACK = { vision: { name: 'Background and object tools', mb: 260 }, speech: { name: 'Speech to captions', mb: 198 }, video: { name: 'Video background removal', mb: 15 } };
+const PACK = { vision: { name: 'Background and object tools', mb: 260 }, speech: { name: 'Speech to captions', mb: 198 }, pick: { name: 'Choosing a subject by clicking', mb: 45 }, video: { name: 'Video background removal', mb: 15 } };
 async function needPack(id) {
   if (!native) { toast('This tool runs in the Windows app', true); return false; } if (await native.hasPack(id)) return true;
   return new Promise(ok => { const bar = h('i'), st = h('p', { class: 'note' }, `Downloads about ${PACK[id].mb} MB once, then works offline. Your photos and videos stay on this PC.`); let off; const d = dlg(h('h2', {}, PACK[id].name), st, h('div', { class: 'bar' }, bar), h('div', { class: 'row', style: 'margin-top:16px' }, btn('Not now', () => { off?.(); d.close(); ok(false); }), btn('Download', async e => { e.currentTarget.disabled = true; off = native.onPack(p => { bar.style.width = p * 100 + '%'; }); try { await native.getPack(id); off(); d.close(); ok(true); } catch (x) { off(); st.textContent = `Download failed: ${x.message}. Check the connection and try again.`; e.target.disabled = false; } }, { class: 'hot' }))); d.addEventListener('close', () => ok(false), { once: true }); });
@@ -212,17 +231,41 @@ async function matteFor(l) { const a = asset(l), b = await decode(a), c = mk(102
 let finding = 0; // the layer whose subject is being found
 const findFocus = guard(async l => {
   finding = l.id; try {
-    if (!await needPack('vision')) return; toast('Finding the subject'); const m = await matteFor(l), a = asset(l), g = region(l, a), s = mk(128, 128), x = s.getContext('2d', { willReadFrequently: true }); x.drawImage(m, 0, 0, 128, 128);
-    const d = x.getImageData(0, 0, 128, 128).data; let feet = 0, n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) { n++; feet = ((i >> 9) + 1) / 128; } if (n < 40) throw Error('No clear subject found in this photo');
-    const f = await canvasAsset(m, 'focus.png'); if (finding !== l.id) return; const cut = feet > (g.y + g.h) / a.h - .012; // cut off by the edge: no ground to see
-    l.focus = f.id; l.dof = { on: true, blur: 45, ground: cut ? 0 : 40, feet }; commit(); toast('Background blurred');
+    if (!await needPack('vision')) return; toast('Finding the subject'); if (await focusOn(l, await matteFor(l), 40, () => finding === l.id)) toast('Background blurred');
   } finally { if (finding === l.id) finding = 0; insp(); }
+});
+// Keeps what the mask covers sharp. least: how many of 128 x 128 cells it must cover to count as a subject.
+async function focusOn(l, m, least, wanted) {
+  const a = asset(l), g = region(l, a), s = mk(128, 128), x = s.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(m, 0, 0, 128, 128);
+  const d = x.getImageData(0, 0, 128, 128).data; let feet = 0, n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) { n++; feet = ((i >> 9) + 1) / 128; } if (n < least) throw Error('No clear subject found there');
+  const f = await canvasAsset(m, 'focus.png'); if (!wanted()) return false; const cut = feet > (g.y + g.h) / a.h - .012; // cut off by the edge: no ground to see
+  l.focus = f.id; l.dof = { blur: 45, ...l.dof, on: true, ground: cut ? 0 : l.dof?.ground || 40, feet }; commit(); return true;
+}
+// Choosing the sharp subject with the mouse. The first click replaces the old choice, the next ones add a subject or take a chosen one off.
+const chooseSubject = guard(async l => {
+  if (!await needPack('pick')) return; const p = asset(l).proxy, k = 1024 / Math.max(p.width, p.height), c = mk(p.width * k, p.height * k), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(p, 0, 0, c.width, c.height);
+  finding = 0; S.mode = { kind: 'subject', l, w: c.width, h: c.height, rgba: x.getImageData(0, 0, c.width, c.height).data, cuts: [] }; cv.style.cursor = 'crosshair'; $('#hint').textContent = 'Click who or what should stay sharp'; modebar(btn('Done', () => endMode(), { class: 'hot' })); need = true;
+});
+const subjectAt = guard(async (m, [X, Y]) => {
+  if (m.busy) return; const a = asset(m.l), { w, h } = m, x = clamp(X / a.w * w, 0, w - 1), y = clamp(Y / a.h * h, 0, h - 1), left = m.cuts.filter(c => c.getContext('2d').getImageData(x, y, 1, 1).data[3] <= 128), off = left.length < m.cuts.length;
+  if (off && !left.length) return toast('One subject has to stay sharp. Click another one first'); m.busy = true; $('#hint').textContent = 'Finding what you clicked'; cv.style.cursor = 'progress';
+  try {
+    if (!off) { const { alpha } = await native.ai('vision', 'pick', { rgba: m.rgba, w, h, x, y }); if (S.mode !== m) return; const c = mk(w, h), o = c.getContext('2d', { willReadFrequently: true }), d = o.createImageData(w, h); d.data.fill(255); for (let i = 0; i < alpha.length; i++) d.data[i * 4 + 3] = alpha[i]; o.putImageData(d, 0, 0); left.push(c); }
+    const all = mk(w, h), o = all.getContext('2d'); for (const c of left) o.drawImage(c, 0, 0); if (await focusOn(m.l, all, 3, () => S.mode === m)) m.cuts = left;
+  } finally { m.busy = false; if (S.mode === m) { cv.style.cursor = 'crosshair'; $('#hint').textContent = m.cuts.length ? 'Click another to add it, or a sharp one to blur it' : 'Click who or what should stay sharp'; } }
 });
 function depth(l) {
   const on = l.dof?.on || finding === l.id; if (l.matte) return sec('Depth of field', note('The background of this photo is cut away. Bring it back in Retouch to blur it.'));
   return sec(h('div', { class: 'sw' }, h('h2', {}, 'Depth of field'), flick('Depth of field', on, v => { if (v && !l.focus) return void findFocus(l); if (!v) finding = 0; if (l.dof) l.dof.on = v; })),
-    on && (l.dof?.on ? [slider('Blur', l.dof.blur, 0, 100, v => l.dof.blur = v, { def: 45 }), slider('Sharp ground', l.dof.ground, 0, 100, v => l.dof.ground = v, { def: 40 }), slider('Ground line', Math.round(l.dof.feet * 100), 0, 100, v => l.dof.feet = v / 100, { def: Math.round(l.dof.feet * 100), disabled: !l.dof.ground })] : note('Finding the subject.')), !on && note('Keeps the subject sharp and blurs what is behind it.'));
+    on && (l.dof?.on ? [slider('Blur', l.dof.blur, 0, 100, v => l.dof.blur = v, { def: 45 }), slider('Sharp ground', l.dof.ground, 0, 100, v => l.dof.ground = v, { def: 40 }), slider('Ground line', Math.round(l.dof.feet * 100), 0, 100, v => l.dof.feet = v / 100, { def: Math.round(l.dof.feet * 100), disabled: !l.dof.ground })] : note('Finding the subject.')), !on && note('Keeps the subject sharp and blurs what is behind it.'), finding !== l.id && h('div', { class: 'stack' }, act('Choose what stays sharp', 'M10 2v4M10 14v4M2 10h4M14 10h4M10 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', () => chooseSubject(l))));
 }
+// Motion blur: as if the camera turned or moved forward during the shot. The centre is a share of the whole photo, and can be dragged on the canvas.
+function motion(l) {
+  const m = l.motion, pc = (n, k) => slider(n, Math.round(m[k] * 100), 0, 100, v => m[k] = v / 100, { def: 50, look: true });
+  return sec(h('div', { class: 'sw' }, h('h2', {}, 'Motion blur'), flick('Motion blur', m?.on, v => { const a = asset(l), g = region(l, a); l.motion = { kind: 'spin', amount: 35, sharp: 20, x: (g.x + g.w / 2) / a.w, y: (g.y + g.h / 2) / a.h, ...m, on: v }; })),
+    m?.on ? [h('div', { class: 'g2' }, [['Spin', 'spin'], ['Zoom', 'zoom']].map(([n, k]) => btn(n, () => { m.kind = k; commit(); }, { on: m.kind === k }))), slider('Amount', m.amount, 0, 100, v => m.amount = v, { def: 35, look: true }), slider('Sharp centre', m.sharp, 0, 100, v => m.sharp = v, { def: 20, look: true }), pc('Centre across', 'x'), pc('Centre down', 'y'), note('Drag the circle on the canvas to move the centre.')] : note('As if the camera turned or moved forward while taking the shot.'));
+}
+const centreOf = l => { if (tab !== 'style' || !l?.motion?.on || !l.src || l.locked) return null; const a = asset(l); return a && fromPhoto(l, l.motion.x * a.w, l.motion.y * a.h); }, onCentre = (l, x, y) => { const q = !S.mode && centreOf(l), r = l?.type === 'video' ? PLAYR + 11 : 15; return !!q && Math.hypot(x - q[0], y - q[1]) < r; };
 const removeBg = guard(async l => { if (!await needPack('vision')) return; toast('Finding the subject'); l.matte = (await canvasAsset(await matteFor(l), 'mask.png')).id; commit(); toast('Background removed. Use Erase to refine the edge'); });
 // Fills the masked area. Only masked pixels are replaced; every other pixel keeps its original value.
 async function fillArea(a, mask) {
@@ -518,7 +561,7 @@ const UI = {
     sec('Position and size', h('div', { class: 'g2' }, num('X', 'Horizontal position', () => l.x - onSlide(l) * p.W, v => l.x = v + onSlide(l) * p.W), num('Y', 'Vertical position', () => l.y, v => l.y = v), num('W', 'Width', () => l.w, size('w', 'h')), text ? num('Size', 'Text size', () => l.size, v => l.size = Math.max(1, v)) : num('H', 'Height', () => l.h, size('h', 'w')), num('Angle', 'Angle', () => l.rot || 0, v => l.rot = ((v + 180) % 360 + 360) % 360 - 180, { unit: '\u00b0' }), !text && keepBtn(l))),
     sec('Place on slide', h('div', { class: 'place' }, miniSlide(l), h('div', {}, aligns(l), orders(l)))), l.src ? inFrame(l) : h('section', {}, flips(l))]; },
   style: l => [h('section', {}, slider('Opacity', Math.round((l.opacity ?? 1) * 100), 0, 100, v => l.opacity = v / 100, { def: 100, unit: '%' }), select('Blend', l.blend, BLEND, v => l.blend = v), l.type === 'shape' && [h('div', { class: 'row' }, colour('Fill', l.fill, v => l.fill = v), PATH[l.shape] !== 'line' && btn(l.fill === 'none' ? 'Fill on' : 'No fill', () => { l.fill = l.fill === 'none' ? '#ff7a5c' : 'none'; commit(); })), PATH[l.shape] === 'line' && slider('Thickness', l.thick, 1, 60, v => l.thick = v)]),
-    l.type === 'image' && l.src && depth(l),
+    l.type === 'image' && l.src && depth(l), (l.type === 'image' || l.type === 'video') && l.src && motion(l),
     (l.type === 'image' || l.type === 'video' || l.shape === 'square') && !l.mask && corners(l),
     l.type !== 'draw' && PATH[l.shape] !== 'line' && sec(l.type === 'text' ? 'Outline' : 'Border', borderRows(l)),
     sec(h('div', { class: 'sw' }, h('h2', {}, 'Shadow'), flick('Shadow', l.shadow?.on, v => l.shadow = { op: 35, angle: 90, dist: 16, blur: 36, color: '#000000', ...l.shadow, on: v })), l.shadow?.on && [slider('Opacity', l.shadow.op, 0, 100, v => l.shadow.op = v, { unit: '%' }), slider('Angle', l.shadow.angle, 0, 360, v => l.shadow.angle = v, { unit: '\u00b0' }), slider('Distance', l.shadow.dist, 0, 200, v => l.shadow.dist = v), slider('Blur', l.shadow.blur, 0, 200, v => l.shadow.blur = v), colour('Colour', l.shadow.color, v => l.shadow.color = v)])],
@@ -591,7 +634,7 @@ function resize(w, hh) { const p = P(), k = Math.min(w / p.W, hh / p.H); for (co
 /* ---------- export ---------- */
 const deliver = async files => { if (native) { const r = await native.exportFiles(await Promise.all(files.map(async f => ({ name: f.name, data: await f.blob.arrayBuffer() })))); if (r) toast(`Saved ${files.length === 1 ? files[0].name : files.length + ' files'}`); return r; } for (const f of files) { const a = h('a', { href: URL.createObjectURL(f.blob), download: f.name }); a.click(); } return true; };
 const safe = s => (s || 'photocutera').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'photocutera';
-const exportPhoto = guard(async l => { const a = asset(l), n = safe(a.name.replace(/\.\w+$/, '')); if (isNeutral(l.dev) && !l.matte && !l.dof?.on && (l.zoom || 1) === 1 && !l.tilt && Math.abs(l.w / l.h - a.w / a.h) < .01) return deliver([{ name: `${n}.${a.ext}`, blob: a.blob }]); toast('Rendering at full size'); const px = await fullPixels(l), g = region(l, a), X = Math.round(g.x), Y = Math.round(g.y), c = mk(g.w, g.h); ctxOf(c, a.p3 ? 'display-p3' : 'srgb').drawImage(px, -X, -Y); await deliver([{ name: `${n}-edited.png`, blob: await toBlob(c) }]); });
+const exportPhoto = guard(async l => { const a = asset(l), n = safe(a.name.replace(/\.\w+$/, '')); if (isNeutral(l.dev) && !l.matte && !l.dof?.on && !l.motion?.on && (l.zoom || 1) === 1 && !l.tilt && Math.abs(l.w / l.h - a.w / a.h) < .01) return deliver([{ name: `${n}.${a.ext}`, blob: a.blob }]); toast('Rendering at full size'); const px = await fullPixels(l), g = region(l, a), X = Math.round(g.x), Y = Math.round(g.y), c = mk(g.w, g.h); ctxOf(c, a.p3 ? 'display-p3' : 'srgb').drawImage(px, -X, -Y); await deliver([{ name: `${n}-edited.png`, blob: await toBlob(c) }]); });
 // How a slide looks once it is posted. Drawn with the same function as the export; the bars around it stand for Instagram's own buttons.
 function postPreview(o, count) {
   const sketch = d => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('class', 'i'); e.setAttribute('viewBox', '0 0 24 24'); const p = document.createElementNS(e.namespaceURI, 'path'); p.setAttribute('d', d); e.append(p); return e; };
@@ -679,4 +722,4 @@ addEventListener('paste', e => { const f = [...e.clipboardData.files]; if (S.P &
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (!f.length) return; if (!S.P) create(1080, 1350); guard(importFiles)(f, e.target === cv ? S2W(...pos(e)) : null); });
 let lastW = 0; new ResizeObserver(([e]) => { const w = e.contentRect.width; if (lastW && w) { const d = (w - lastW) / 2; V.x += d; if (glide) { glide.from += d; glide.to += d; } } lastW = w; need = true; }).observe($('#stage'));
 (async () => { if (native) version = await native.version(); if (native) { stickers = JSON.parse(await native.loadStickers() || '[]'); presets = JSON.parse(await native.loadPresets() || '[]').filter(p => !BUILT.has(JSON.stringify(p.dev))); } await Promise.allSettled([...document.fonts].map(f => f.load())); home(); requestAnimationFrame(frame); })();
-window.__pc = { S, assets, save, importFiles, create, exportVideo, renderSlide, autoScale, toBlob, addText, commit, fullPixels, insp, dev, setTab: t => { tab = t; insp(); }, openFly, goSlide, fit, LOOKS, CINEMA, removeBg, removeVideoBg, splitLayers, transcribe, PANELS, V, play, clock, player, importPresets, myPresets: () => presets, toPhoto, fromPhoto, pick: id => { maskId = id; insp(); } };
+window.__pc = { S, assets, save, importFiles, create, exportVideo, renderSlide, autoScale, toBlob, addText, commit, fullPixels, insp, dev, setTab: t => { tab = t; insp(); }, openFly, goSlide, fit, LOOKS, CINEMA, removeBg, removeVideoBg, splitLayers, transcribe, PANELS, V, play, clock, player, importPresets, myPresets: () => presets, toPhoto, fromPhoto, chooseSubject, pick: id => { maskId = id; insp(); } };

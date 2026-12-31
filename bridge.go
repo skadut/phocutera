@@ -331,10 +331,15 @@ func (b *bridge) runAI(kind, job string, r *http.Request) (any, error) {
 	}
 	w, _ := strconv.Atoi(q.Get("w"))
 	height, _ := strconv.Atoi(q.Get("h"))
+	x, errX := strconv.ParseFloat(q.Get("x"), 64)
+	y, errY := strconv.ParseFloat(q.Get("y"), 64)
+	if job == "pick" && (errX != nil || errY != nil) {
+		return nil, errors.New("Bad request")
+	}
 	if !language.MatchString(q.Get("language")) {
 		return nil, errors.New("Bad request")
 	}
-	a, err := h.ask(request{Job: job, Models: b.packs.Dir, Data: data, W: w, H: height, Reset: q.Get("reset") == "true", Language: q.Get("language")})
+	a, err := h.ask(request{Job: job, Models: b.packs.Dir, Data: data, W: w, H: height, X: x, Y: y, Reset: q.Get("reset") == "true", Language: q.Get("language")})
 	if err != nil {
 		return nil, err
 	}

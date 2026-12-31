@@ -4,7 +4,7 @@ import { partsOf, length, locate, split, pace, spans, schedule, inOrder, period 
 import { readPreset, writePreset } from './preset.js';
 import { newMask, toMasks, active, handles, move, labOf } from './masks.js';
 import { autoWhite, whiteBalance, colourOps, mixerStage, gradingStage } from './engine/colour.js';
-import { fitSize } from './snap.js';
+import { fitSize, gapSpots, equalGaps } from './snap.js';
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
 
 test('parts play back to back and loop', () => {
@@ -67,4 +67,37 @@ test('a resize snaps its moving edge to a line, and the other side stays put', (
   const left = fitSize(o, -1, 0, 296, 100, false, xs, ys, 8); assert.deepEqual(left, { w: 300, h: 100, guides: [['x', 0]] }); assert.equal(o.x + o.w - left.w, 0);
   const corner = fitSize(o, 1, 1, 304, 152, true, xs, ys, 8); near(corner.w, 300); near(corner.h / corner.w, .5); assert.equal(o.x + corner.w, 400); assert.deepEqual(corner.guides, [['x', 400]]);
   assert.deepEqual(fitSize(o, 1, 1, 250, 130, true, xs, ys, 8), { w: 250, h: 130, guides: [] });
+});
+test('a box that leaves the same gap to the page edge as a photo above it marks both gaps', () => {
+  const page = { x: 0, y: 0, w: 600, h: 800 }, A = { x: 80, y: 42, w: 400, h: 100 }, B = { x: 80, y: 558, w: 400, h: 200 };
+  assert.deepEqual(equalGaps(B, [A], page), [{ axis: 'y', from: 758, to: 800, at: 280 }, { axis: 'y', from: 0, to: 42, at: 280 }]);
+  assert.deepEqual(gapSpots(B, [A], page).y, { lead: [184], trail: [758], mid: [471], opp: { lead: 184, trail: 384 } });
+});
+test('photos in a column with equal spacing mark the equal gaps', () => {
+  const page = { x: 0, y: 0, w: 600, h: 800 }, A = { x: 80, y: 42, w: 400, h: 100 }, B = { x: 80, y: 242, w: 400, h: 100 }, C = { x: 80, y: 442, w: 400, h: 100 };
+  assert.deepEqual(equalGaps(B, [A, C], page), [{ axis: 'y', from: 142, to: 242, at: 280 }, { axis: 'y', from: 342, to: 442, at: 280 }]);
+  assert.deepEqual(gapSpots(B, [A, C], page).y, { lead: [184, 400], trail: [400, 184], mid: [292], opp: { lead: 242, trail: 342 } });
+});
+test('a background photo that holds the box, and a photo in another column, are ignored', () => {
+  const page = { x: 0, y: 0, w: 600, h: 800 }, A = { x: 80, y: 42, w: 400, h: 100 }, B = { x: 80, y: 242, w: 400, h: 100 }, C = { x: 80, y: 442, w: 400, h: 100 };
+  const bg = { x: 0, y: 0, w: 600, h: 800 }, D = { x: 500, y: 0, w: 80, h: 100 };
+  assert.deepEqual(gapSpots(B, [A, C, bg], page), gapSpots(B, [A, C], page));
+  assert.deepEqual(gapSpots(B, [A, C, D], page), gapSpots(B, [A, C], page));
+  assert.deepEqual(equalGaps(B, [A, C, bg, D], page), equalGaps(B, [A, C], page));
+});
+test('overlapping photos give no negative gaps', () => {
+  const page = { x: 0, y: 0, w: 600, h: 800 }, A = { x: 80, y: 42, w: 400, h: 100 }, E = { x: 80, y: 120, w: 400, h: 100 }, B = { x: 80, y: 558, w: 400, h: 200 };
+  assert.deepEqual(gapSpots(B, [A, E], page).y, { lead: [262], trail: [758], mid: [510], opp: { lead: 262, trail: 462 } });
+});
+test('a resize that moves the top edge to the opp position makes both gaps equal', () => {
+  const page = { x: 0, y: 0, w: 600, h: 800 }, A = { x: 80, y: 42, w: 400, h: 100 }, B = { x: 80, y: 558, w: 400, h: 200 }, y = gapSpots(B, [A], page).y.opp.lead;
+  assert.equal(y, 184);
+  assert.deepEqual(equalGaps({ ...B, y, h: 758 - y }, [A], page), [{ axis: 'y', from: 142, to: 184, at: 280 }, { axis: 'y', from: 758, to: 800, at: 280 }, { axis: 'y', from: 0, to: 42, at: 280 }]);
+});
+test('gaps that match nothing give no segments', () => {
+  const page = { x: 0, y: 0, w: 600, h: 800 }, A = { x: 80, y: 42, w: 400, h: 100 };
+  assert.deepEqual(equalGaps({ x: 80, y: 300, w: 400, h: 100 }, [A], page), []);
+});
+test('a box centred alone on the page has equal gaps on both axes', () => {
+  assert.deepEqual(equalGaps({ x: 100, y: 300, w: 400, h: 200 }, [], { x: 0, y: 0, w: 600, h: 800 }), [{ axis: 'x', from: 0, to: 100, at: 400 }, { axis: 'x', from: 500, to: 600, at: 400 }, { axis: 'y', from: 0, to: 300, at: 300 }, { axis: 'y', from: 500, to: 800, at: 300 }]);
 });

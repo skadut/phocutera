@@ -27,3 +27,54 @@ export function fitSize(o, hx, hy, w, h, keep, xs, ys, t) {
   if (followed[1] !== null) guides.push(followed);
   return { w: W, h: H, guides };
 }
+
+const axes = { x: ['x', 'w', 'y', 'h'], y: ['y', 'h', 'x', 'w'] };
+const contains = (o, b) => o.x <= b.x && o.x + o.w >= b.x + b.w && o.y <= b.y && o.y + o.h >= b.y + b.h;
+const cross = (a, b, c, cn) => Math.min(a[c] + a[cn], b[c] + b[cn]) - Math.max(a[c], b[c]);
+const mid = (L, R, c, cn, page) => {
+  if (!L || !R) { const o = L || R || page; return o[c] + o[cn] / 2; }
+  const lo = Math.max(L[c], R[c]), hi = Math.min(L[c] + L[cn], R[c] + R[cn]);
+  return hi > lo ? (lo + hi) / 2 : R[c] + R[cn] / 2;
+};
+// Counted others on axis k, their nearest neighbours either side of b, and the gaps between them.
+function chain(b, others, page, k) {
+  const [p, n, c, cn] = axes[k], m = b[p] + b[n] / 2;
+  const list = others.filter(o => cross(o, b, c, cn) > 1 && !contains(o, b)).sort((a, z) => a[p] - z[p]);
+  const L = list.filter(o => o[p] + o[n] / 2 < m).reduce((a, o) => !a || o[p] + o[n] > a[p] + a[n] ? o : a, null);
+  const R = list.filter(o => o[p] + o[n] / 2 >= m).reduce((a, o) => !a || o[p] < a[p] ? o : a, null);
+  const prev = L ? L[p] + L[n] : page[p], next = R ? R[p] : page[p] + page[n];
+  const G = [];
+  let far = null, fe = page[p];
+  for (const o of [...list, null]) {
+    const from = fe, to = o ? o[p] : page[p] + page[n];
+    if (to - from > 1 && !(from === prev && to === next)) G.push({ axis: k, from, to, at: mid(far, o, c, cn, page) });
+    if (o && o[p] + o[n] > fe) { fe = o[p] + o[n]; far = o; }
+  }
+  return { G, L, R, prev, next, n: list.length };
+}
+export function gapSpots(b, others, page) {
+  const out = {};
+  for (const k of ['x', 'y']) {
+    const [p, n] = axes[k], bs = b[p], be = bs + b[n], { G, prev, next, n: cnt } = chain(b, others, page, k), sizes = [...new Set(G.map(g => g.to - g.from))];
+    out[k] = {
+      lead: sizes.map(g => prev + g),
+      trail: sizes.map(g => next - g),
+      mid: cnt > 0 && next - prev >= b[n] ? [(prev + next) / 2] : [],
+      opp: { lead: next - be > 1 ? prev + next - be : null, trail: bs - prev > 1 ? next - bs + prev : null },
+    };
+  }
+  return out;
+}
+export function equalGaps(b, others, page, eps = .5) {
+  const out = new Set();
+  for (const k of ['x', 'y']) {
+    const [p, n, c, cn] = axes[k], bs = b[p], be = bs + b[n], { G, L, R, prev, next } = chain(b, others, page, k), own = [], size = g => g.to - g.from;
+    if (bs - prev > 1) own.push({ axis: k, from: prev, to: bs, at: mid(L, b, c, cn, page) });
+    if (next - be > 1) own.push({ axis: k, from: be, to: next, at: mid(b, R, c, cn, page) });
+    for (const g of own) {
+      const eq = [g, ...own.filter(h => h !== g && Math.abs(size(h) - size(g)) <= eps), ...G.filter(h => Math.abs(size(h) - size(g)) <= eps)];
+      if (eq.length > 1) eq.forEach(h => out.add(h));
+    }
+  }
+  return [...out];
+}

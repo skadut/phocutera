@@ -20,6 +20,7 @@ type request struct {
 	Job, Models, Language string
 	Data                  []byte // pixels, pixels followed by a mask, or 32-bit float samples
 	W, H                  int
+	X, Y                  float64
 	Reset                 bool
 }
 type answer struct {
@@ -110,6 +111,8 @@ func aiMain(kind, dlls string) {
 				a.Data, err = e.Fill(q.Models, q.Data[:n*4], q.Data[n*4:])
 			case "vmatte":
 				a.Data, err = e.VMatte(q.Models, q.Data, q.W, q.H, q.Reset)
+			case "pick":
+				a.Data, err = e.Pick(q.Models, q.Data, q.W, q.H, q.X, q.Y)
 			default:
 				err = errors.New("Bad request")
 			}

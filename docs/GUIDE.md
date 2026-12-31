@@ -8,6 +8,7 @@ Every feature, all shortcuts, and what to do when something goes wrong. For a qu
 - [Colour](#colour)
 - [Masks](#masks)
 - [Depth of field](#depth-of-field)
+- [Motion blur](#motion-blur)
 - [Cut things out](#cut-things-out)
 - [Video](#video)
 - [Captions](#captions)
@@ -50,6 +51,7 @@ Photocutera opens JPEG, PNG, WebP and HEIC photos, including iPhone photos in Di
 Add things with the buttons on the left: media, text, shapes, frames, drawing, stickers and layers. Drop files on the canvas, or paste a picture from the clipboard.
 
 - Drag to move. A layer snaps to page borders, the slide's centre and the edges of other layers. Resizing snaps to page borders and the edges of other layers. Hold `Alt` to turn snapping off.
+- Layers also snap to equal gaps, while you move or resize them. Lines with a number show which gaps match, for example the space above one photo and below another. The number is the gap in slide pixels.
 - Drag a corner to resize and the handle with the arrow to turn. The angle snaps every 15 degrees; hold `Shift` to always snap.
 - Hold `Shift` and click to select more than one layer.
 - **Arrange** holds the exact position, size, angle, order and alignment. You can also drag the layer in the small slide there. Numbers take a comma or a point, and the up and down keys change them by 1, or by 10 with `Shift`.
@@ -113,6 +115,8 @@ A photo can have several masks. Turn one off to compare. Masks work on photos, n
 
 Select a photo, open the **Style** tab and turn on **Depth of field**. The app finds the subject and blurs what is behind it. The first time, it downloads the background and object tools (about 260 MB), unless you already have them.
 
+**Choose what stays sharp** lets you pick the subject yourself. Click a person or thing in the photo. Click another one to keep both sharp, or click a sharp one again to blur it. Then press **Done**. This needs its own download of about 45 MB, once.
+
 | Slider | What it does |
 |---|---|
 | Blur | How soft the background gets |
@@ -122,6 +126,20 @@ Select a photo, open the **Style** tab and turn on **Depth of field**. The app f
 - The whole background gets the same blur. The app cannot tell a near wall from a far one.
 - It works on photos, not on videos, and not on a photo whose background is removed.
 - To blur the whole photo instead, use **Blur** in the **Colour** tab.
+
+## Motion blur
+
+Select a photo or video, open the **Style** tab and turn on **Motion blur**. It looks as if the camera moved while taking the shot.
+
+| Control | What it does |
+|---|---|
+| Spin | Streaks run in circles, as if the camera turned |
+| Zoom | Streaks run away from the centre, as if the camera moved forward |
+| Amount | How long the streaks are |
+| Sharp centre | How large the area around the centre is that stays sharp |
+| Centre across, Centre down | Where the centre is. You can also drag the circle on the canvas |
+
+Together with **Depth of field**, the motion blur covers the sharp subject too. Put the centre on the subject to keep it clear.
 
 ## Cut things out
 

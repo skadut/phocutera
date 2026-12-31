@@ -5,6 +5,7 @@ package vision
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"testing"
@@ -131,6 +132,56 @@ func TestBadLengths(t *testing.T) {
 	}
 	if _, err := e.VMatte("x", make([]byte, 10), 640, 360, true); err == nil {
 		t.Error("vmatte: no error for short frame")
+	}
+	if _, err := e.Pick("x", make([]byte, 10), 4, 4, 1, 1); err == nil {
+		t.Error("pick: no error for short photo")
+	}
+	if _, err := e.Pick("x", make([]byte, 1025*4), 1025, 1, 1, 0); err == nil {
+		t.Error("pick: no error for width over 1024")
+	}
+	if _, err := e.Pick("x", make([]byte, 1024*4), 1024, 1, math.NaN(), 0); err == nil {
+		t.Error("pick: no error for NaN point")
+	}
+}
+
+// Real SAM models on a synthetic photo: a bright disc on a dark ground. Skipped unless PHOTOCUTERA_MODELS holds sam_encoder.onnx and sam_decoder.onnx.
+func TestPickDisc(t *testing.T) {
+	models := os.Getenv("PHOTOCUTERA_MODELS")
+	if _, err := os.Stat(filepath.Join(models, "sam_encoder.onnx")); models == "" || err != nil {
+		t.Skip("sam_encoder.onnx not in PHOTOCUTERA_MODELS")
+	}
+	const w, h = 1024, 1024
+	rgba := make([]byte, w*h*4)
+	for i := 0; i < w*h; i++ {
+		v := byte(20)
+		if dx, dy := i%w-400, i/w-400; dx*dx+dy*dy < 160*160 {
+			v = 230
+		}
+		rgba[i*4], rgba[i*4+1], rgba[i*4+2], rgba[i*4+3] = v, v, v, 255
+	}
+	e, err := Open(filepath.Join("..", "..", "node_modules", "onnxruntime-node", "bin", "napi-v6", "win32", "x64"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	alpha, err := e.Pick(models, rgba, w, h, 400, 400)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var in int
+	for _, a := range alpha {
+		if a > 127 {
+			in++
+		}
+	}
+	share := float64(in) / (w * h)
+	t.Logf("disc: %.1f%% of pixels, provider %s", 100*share, e.Provider())
+	// The disc covers 7.7% of the picture.
+	if alpha[400*w+400] <= 127 || alpha[0] > 127 || share < 0.04 || share > 0.12 {
+		t.Errorf("disc mask: share %.3f, centre %d, corner %d", share, alpha[400*w+400], alpha[0])
+	}
+	if _, err := e.Pick(models, rgba, w, h, 420, 380); err != nil {
+		t.Fatal(err)
 	}
 }
 

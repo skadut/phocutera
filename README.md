@@ -142,6 +142,10 @@ Turn on **Depth of field** in the **Style** tab. The AI model on your PC finds t
 
 **Three sliders:** how strong the blur is, how much of the ground stays sharp, and where that ground is. It works on photos, and you can turn it off again at any time.
 
+**Several people in the photo?** Press **Choose what stays sharp** and click the one you want. Click another to keep both sharp.
+
+**Motion blur** sits in the same tab. **Spin** and **Zoom** make a photo or video look as if the camera moved during the shot, around a centre you drag into place.
+
 <br>
 
 ## Cut things out
@@ -307,7 +311,7 @@ The app goes to `%LOCALAPPDATA%\Programs\Photocutera` and your projects to `%APP
 2. Drop your photos and videos in.
 3. Press `Ctrl+E` when you want to export.
 
-AI tools download the first time you use them: 260 MB for photos, 15 MB for video backgrounds, 198 MB for captions.
+AI tools download the first time you use them: 260 MB for photos, 45 MB for choosing a subject by clicking, 15 MB for video backgrounds, 198 MB for captions.
 
 ### Or make the installer yourself
 
@@ -326,7 +330,7 @@ The result is in the `dist\windows-amd64` folder of the project:
 phocutera\
   dist\
     windows-amd64\
-      photocutera-setup-0.6.6-amd64.exe   the installer
+      photocutera-setup-0.7.0-amd64.exe   the installer
       Photocutera.exe                     the app without installing, needs the folders next to it
 ```
 

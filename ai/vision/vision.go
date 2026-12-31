@@ -5,7 +5,9 @@
 package vision
 
 import (
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"math"
 	"path/filepath"
 	"strings"
@@ -21,6 +23,8 @@ type Engine struct {
 	out  []string
 	ep   string    // "dml" or "cpu", the one last used
 	mem  []*tensor // video model state from the previous frame (r1..r4)
+	pk   string    // pickKey of the photo emb was made from
+	emb  []float32 // Pick: image embedding of pk, kept across model switches
 }
 
 // Open loads onnxruntime.dll from dllDir (DirectML.dll must sit beside it).
@@ -248,6 +252,143 @@ func (e *Engine) VMatte(modelDir string, rgba []byte, w, h int, reset bool) (alp
 	return alpha, nil
 }
 
+// Pick: photo (w x h RGBA, long side 1024, the size the model works at) and a clicked point in, w x h alpha of the object there out.
+// The embedding is kept while the photo stays the same, so more clicks on it only run the decoder.
+func (e *Engine) Pick(modelDir string, rgba []byte, w, h int, x, y float64) (alpha []byte, err error) {
+	if w < 1 || h < 1 || max(w, h) != 1024 || len(rgba) != w*h*4 {
+		return nil, errors.New("pick: want an RGBA photo with a long side of 1024")
+	}
+	if !(x >= 0 && x < float64(w) && y >= 0 && y < float64(h)) {
+		return nil, errors.New("pick: point outside the photo")
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if k := pickKey(w, h, rgba); k != e.pk {
+		e.pk, e.emb = "", nil
+		emb, err := e.encode(modelDir, rgba, w, h)
+		if err != nil {
+			return nil, err
+		}
+		e.pk, e.emb = k, emb
+	}
+	return e.decode(modelDir, w, h, x, y)
+}
+
+// pickKey identifies a photo for the embedding cache by its size and pixels.
+func pickKey(w, h int, rgba []byte) string {
+	s := sha256.New()
+	fmt.Fprintf(s, "%dx%d\n", w, h)
+	s.Write(rgba)
+	return string(s.Sum(nil))
+}
+
+// encode runs the SAM image encoder: the photo in, the 256x64x64 embedding out.
+func (e *Engine) encode(modelDir string, rgba []byte, w, h int) ([]float32, error) {
+	if err := e.onCPU(filepath.Join(modelDir, "sam_encoder.onnx")); err != nil {
+		return nil, err
+	}
+	x := make([]float32, w*h*3)
+	for i := 0; i < w*h; i++ {
+		for c := 0; c < 3; c++ {
+			x[i*3+c] = float32(rgba[i*4+c])
+		}
+	}
+	in, err := e.o.newTensor(x, []int64{int64(h), int64(w), 3})
+	if err != nil {
+		return nil, err
+	}
+	defer e.o.release(in)
+	outs, err := e.run([]string{"input_image"}, []*tensor{in}, []string{"image_embeddings"})
+	if err != nil {
+		return nil, err
+	}
+	defer e.o.release(outs[0])
+	y, err := e.o.floats(outs[0])
+	if err != nil {
+		return nil, err
+	}
+	if len(y) != 256*64*64 {
+		return nil, errors.New("pick: model output size")
+	}
+	return y, nil
+}
+
+// decode runs the SAM mask decoder on the kept embedding and returns the chosen mask as alpha.
+func (e *Engine) decode(modelDir string, w, h int, x, y float64) (alpha []byte, err error) {
+	n := w * h
+	if err := e.onCPU(filepath.Join(modelDir, "sam_decoder.onnx")); err != nil {
+		return nil, err
+	}
+	feed := []struct {
+		v []float32
+		s []int64
+	}{
+		{e.emb, []int64{1, 256, 64, 64}},
+		{[]float32{float32(x), float32(y), 0, 0}, []int64{1, 2, 2}},
+		{[]float32{1, -1}, []int64{1, 2}},
+		{make([]float32, 256*256), []int64{1, 1, 256, 256}},
+		{[]float32{0}, []int64{1}},
+		{[]float32{float32(h), float32(w)}, []int64{2}},
+	}
+	var in []*tensor
+	defer func() {
+		for _, t := range in {
+			e.o.release(t)
+		}
+	}()
+	for _, f := range feed {
+		t, err := e.o.newTensor(f.v, f.s)
+		if err != nil {
+			return nil, err
+		}
+		in = append(in, t)
+	}
+	outs, err := e.run([]string{"image_embeddings", "point_coords", "point_labels", "mask_input", "has_mask_input", "orig_im_size"}, in, []string{"masks", "iou_predictions"})
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		for _, t := range outs {
+			e.o.release(t)
+		}
+	}()
+	masks, err := e.o.floats(outs[0])
+	if err != nil {
+		return nil, err
+	}
+	iou, err := e.o.floats(outs[1])
+	if err != nil {
+		return nil, err
+	}
+	if len(masks) != 4*n || len(iou) != 4 {
+		return nil, errors.New("pick: model output size")
+	}
+	// Mask 3 is the whole object when it is stable enough, otherwise the best of 1 to 3 by predicted IoU.
+	var hi, lo int
+	for _, v := range masks[3*n:] {
+		if v > 1 {
+			hi++
+		}
+		if v > -1 {
+			lo++
+		}
+	}
+	best := 3
+	if lo == 0 || float64(hi) < 0.85*float64(lo) {
+		best = 1
+		for k := 2; k <= 3; k++ {
+			if iou[k] > iou[best] {
+				best = k
+			}
+		}
+	}
+	alpha = make([]byte, n)
+	for i, v := range masks[best*n : (best+1)*n] {
+		alpha[i] = toU8(255 / (1 + math.Exp(-float64(v))))
+	}
+	return alpha, nil
+}
+
 // session makes file the loaded model: DirectML first, then CPU. Any other loaded model is released first.
 func (e *Engine) session(file string) error {
 	if e.s != 0 && e.file == file {
@@ -257,6 +398,15 @@ func (e *Engine) session(file string) error {
 	if err := e.load(file, true); err == nil {
 		return nil
 	}
+	return e.load(file, false)
+}
+
+// onCPU is session without DirectML. Preparing a small model for the graphics card takes longer than running it here.
+func (e *Engine) onCPU(file string) error {
+	if e.s != 0 && e.file == file {
+		return nil
+	}
+	e.unload()
 	return e.load(file, false)
 }
 

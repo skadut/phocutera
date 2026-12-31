@@ -1,5 +1,6 @@
 // Project state, assets and rendering. Originals are never changed: every edit is an instruction applied while drawing.
 import { shapePath, drawLine, PATH } from './shapes.js';
+import { motionBlur } from './motion.js';
 import { partsOf, length, locate, schedule } from './clips.js';
 import { active, adjusted, toMasks } from './masks.js';
 import { openMatte, cutOut, preview } from './videomatte.js';
@@ -135,13 +136,20 @@ function withFocus(px, l) {
   const m = hasFocus(l); if (!m) return px; let had = focused.get(px); if (!had) focused.set(px, had = new Map());
   const key = l.focus + JSON.stringify(l.dof), was = had.get(l.id); if (was?.key === key) return was.c; const c = blurBack(px, m.proxy, l.dof, assets.get(l.src)); had.set(l.id, { key, c }); return c;
 }
+const hasMotion = l => l.motion?.on && l.motion.amount > 0, moved = new WeakMap(); let refused = false;
+// `tick` counts the pictures of a video, which all come in the same canvas. Without it nothing is kept.
+function withMotion(px, l, tick, full) {
+  if (!hasMotion(l)) return px; const sp = assets.get(l.src).p3 ? 'display-p3' : 'srgb'; if (full) return motionBlur(px, l.motion, sp); let had = moved.get(px); if (!had) moved.set(px, had = new Map());
+  const quick = dragging || (tick !== 0 && clock(l).on), key = tick + JSON.stringify(l.motion) + quick, was = had.get(l.id); if (tick != null && was?.key === key) return was.c;
+  try { const c = motionBlur(px, l.motion, sp, quick ? 1000 : undefined); had.set(l.id, { key, c }); refused = false; return c; } catch (e) { if (!refused) S.toast?.(e.message, true); refused = true; return px; }
+}
 // Full-resolution pixels for export. Decoded from the untouched original each time.
 export async function fullPixels(l) {
   const a = assets.get(l.src); let px = await decode(a);
   if (!isNeutral(l.dev)) { const s = px; px = await develop(px, 'full' + ++wid, l.dev); if (a.alpha) { const x = px.getContext('2d'); x.globalCompositeOperation = 'destination-in'; x.drawImage(s, 0, 0); } s.close?.(); }
   const f = hasFocus(l); if (f) { const b = await decode(f), c = blurBack(px, b, l.dof, a); b.close(); if (c !== px) px.close?.(); px = c; }
   if (l.matte) { const m = assets.get(l.matte); const b = await decode(m); const c = mk(px.width, px.height), x = ctxOf(c, a.p3 ? 'display-p3' : 'srgb'); x.drawImage(px, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(b, 0, 0, c.width, c.height); b.close(); px.close?.(); px = c; }
-  return px;
+  const c = withMotion(px, l, null, true); if (c !== px) px.close?.(); return c;
 }
 
 /* ---------- geometry ---------- */
@@ -211,7 +219,7 @@ function content(c, l, q) {
     if (!a) { if (q.full) return; c.fillStyle = '#d9d7dc'; c.fill(p); c.strokeStyle = '#86828d'; c.lineWidth = Math.max(2, l.w * .012); const s = Math.min(l.w, l.h) * .09; c.beginPath(); c.moveTo(l.w / 2 - s, l.h / 2); c.lineTo(l.w / 2 + s, l.h / 2); c.moveTo(l.w / 2, l.h / 2 - s); c.lineTo(l.w / 2, l.h / 2 + s); c.stroke(); stroke(c, l, p); return; }
     const r = region(l, a), scale = scaleOf(c) * tiltZoom(l) * l.w / r.w; let px = q.px?.get(l.id) || (a.kind === 'video' ? videoPixels(l, a, q, scale) : withMatte(lookOf(l), l)); if (!px) return;
     // In motion: quick scaling. The source has at most twice the pixels needed, so it looks the same and costs far less.
-    if (!q.full && a.kind === 'image') px = withFocus(nearest(px, scale * a.w / px.width), l); if (S.fast && !q.full) c.imageSmoothingQuality = 'low'; const pw = px.videoWidth || px.width, k = pw / a.w, d = l.dev || {}; c.save(); if (!plain) c.clip(p);
+    if (!q.full && a.kind === 'image') px = withMotion(withFocus(nearest(px, scale * a.w / px.width), l), l, 0); if (a.kind === 'video') px = withMotion(px, l, l.matte ? null : player(l).tick, q.full); if (S.fast && !q.full) c.imageSmoothingQuality = 'low'; const pw = px.videoWidth || px.width, k = pw / a.w, d = l.dev || {}; c.save(); if (!plain) c.clip(p);
     if (a.kind === 'video' && l.dev && !a.burst) c.filter = `brightness(${Math.pow(2, d.exposure || 0)}) contrast(${1 + (d.contrast || 0) / 100}) saturate(${1 + (d.saturation || 0) / 100})`;
     if (l.tilt) { const z = tiltZoom(l); c.translate(l.w / 2, l.h / 2); c.rotate(l.tilt * Math.PI / 180); c.scale(z, z); c.translate(-l.w / 2, -l.h / 2); }
     c.drawImage(px, r.x * k, r.y * k, r.w * k, r.h * k, 0, 0, l.w, l.h); c.restore(); stroke(c, l, p); if (a.kind === 'video') caption(c, l, localTime(l, q.t ?? timeOf(l)));

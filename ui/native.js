@@ -8,6 +8,7 @@ if (window.mygo) {
   const JOBS = {
     matte: async (q, a) => ({ alpha: await bytes('ai', a.rgba, q) }),
     vmatte: async (q, a) => ({ alpha: await bytes('ai', a.rgba, { ...q, w: a.w, h: a.h, reset: !!a.reset }) }),
+    pick: async (q, a) => ({ alpha: await bytes('ai', a.rgba, { ...q, w: a.w, h: a.h, x: a.x, y: a.y }) }),
     fill: async (q, a) => { const b = new Uint8Array(a.rgba.length + a.mask.length); b.set(a.rgba); b.set(a.mask, a.rgba.length); return { rgba: await bytes('ai', b, q) }; },
     transcribe: async (q, a) => ({ lines: await get('ai', a.samples, { ...q, language: a.language }) }),
   };
