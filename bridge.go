@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -65,9 +66,13 @@ func newBridge() (*bridge, error) {
 	}
 	b := &bridge{store: store.Store{Dir: dir}, packs: store.Packs{Dir: models}, ai: map[string]*helper{}, up: map[string]*upload{}}
 	for _, kind := range []string{"vision", "speech"} {
-		b.ai[kind] = &helper{kind: kind, dlls: filepath.Join(res, kind)}
+		b.ai[kind] = &helper{kind: kind, dlls: filepath.Join(res, kind), log: b.log}
 	}
 	return b, json.Unmarshal(packList, &b.packs.List)
+}
+
+func (b *bridge) log(text string) {
+	b.store.Log("Photocutera "+mygo.App.Version()+", "+text, time.Now())
 }
 
 func (b *bridge) close() {
@@ -133,6 +138,19 @@ func (b *bridge) call(ctx context.Context, name string, r *http.Request) (any, e
 		return true, b.store.DeleteProject(id)
 	case "version":
 		return mygo.App.Version(), nil
+	case "log":
+		text, err := io.ReadAll(io.LimitReader(r.Body, 16<<10))
+		if err != nil {
+			return nil, err
+		}
+		return true, b.store.Log(string(text), time.Now())
+	case "openIssue": // without the log, because Windows opens no address much longer than 2000 characters
+		return true, mygo.Shell.OpenExternal("https://github.com/skadut/phocutera/issues/new?" + url.Values{
+			"title": {"Problem in Photocutera " + mygo.App.Version()},
+			"body":  {"What were you doing when it went wrong?\n\n\n\nThe log. Click under this line and press Ctrl+V:\n\n"},
+		}.Encode())
+	case "readLog":
+		return b.store.ReadLog(), nil
 	case "listProjects":
 		return b.store.ListProjects(), nil
 	case "loadStickers":

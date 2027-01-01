@@ -25,7 +25,7 @@ export function burstTidy() { const L = S.P?.layers || []; for (const id of live
 // The coloured picture of source moment t, or null while there is none. The one on screen is coloured first, then the others in playing order.
 export function burstLook(l, a, t) {
   if (isNeutral(l.dev)) return null; let s = live.get(l.id); if (s?.src !== l.src) live.set(l.id, s = { src: l.src, looks: [] });
-  s.key = JSON.stringify({ ...l.dev, blur: 0, masks: 0 }); s.dev = l.dev; if (!s.info) { if (!s.wait && s.failed !== s.key) s.wait = open(a).then(i => { s.info = i; S.dirty(); }, e => { s.wait = null; s.failed = s.key; S.toast?.(e.message, true); }); return null; }
+  s.key = JSON.stringify({ ...l.dev, blur: 0, masks: 0 }); s.dev = l.dev; if (!s.info) { if (!s.wait && s.failed !== s.key) s.wait = open(a).then(i => { s.info = i; S.dirty(); }, e => { console.error(e); s.wait = null; s.failed = s.key; S.toast?.(e.message, true); }); return null; }
   const n = s.info.count, i = s.at = index(s.info, t), fresh = k => { const c = s.looks[k]; return c?.key === s.key && (dragging || !c.draft); }; s.next = () => { for (let k = 0; k < (dragging ? 1 : n); k++) if (!fresh((s.at + k) % n)) return (s.at + k) % n; return -1; };
   if (!s.busy && s.failed !== s.key && s.next() >= 0) work(l.id, s, a);
   if (S.t != null || clock(l).on) for (let k = 0; k < n; k++) if (fresh((i - k + n) % n)) return s.looks[(i - k + n) % n].c; // until all are ready, hold the last one that is
@@ -34,7 +34,7 @@ export function burstLook(l, a, t) {
 async function work(id, s, a) {
   s.busy = true; try {
     const list = await pictures(a, s.info); for (let i; live.get(id) === s && (i = s.next()) >= 0;) { const { key } = s, draft = dragging; s.looks[i] = { key, draft, c: await colour(a, list[i], `${a.id}#${i}`, structuredClone(s.dev), { draft }) }; S.dirty(); }
-  } catch (e) { s.failed = s.key; S.toast?.(e.message, true); } s.busy = false; S.dirty(); if (!dragging) S.changed();
+  } catch (e) { console.error(e); s.failed = s.key; S.toast?.(e.message, true); } s.busy = false; S.dirty(); if (!dragging) S.changed();
 }
 // For exports: colours a full-size frame of source moment t. Pictures that come round again are kept while they fit.
 export async function burstFull(l, a) {

@@ -1,6 +1,6 @@
 // Connects the interface to the Windows program (bridge.go). In a normal browser there is no window.pc, and files are saved as downloads.
 if (window.mygo) {
-  const post = async (name, body = '', q = {}) => { const r = await fetch(`/pc/${name}?${new URLSearchParams(q)}`, { method: 'POST', body }); if (!r.ok) throw Error((await r.text()).trim()); return r; };
+  const post = async (name, body = '', q = {}) => { const r = await fetch(`/pc/${name}?${new URLSearchParams(q)}`, { method: 'POST', body }); if (!r.ok) throw Error((await r.text()).trim(), { cause: `pc/${name} ${q.kind || ''} ${q.job || ''}`.trim() }); return r; };
   const get = (...a) => post(...a).then(r => r.json()), bytes = (...a) => post(...a).then(async r => new Uint8Array(await r.arrayBuffer()));
   const PART = 32 << 20; // the same as part in bridge.go
   const send = async (name, data, q) => { const u = new Uint8Array(data), up = crypto.randomUUID(); for (let at = 0; at === 0 || at < u.length; at += PART) await post(name, u.subarray(at, at + PART), { ...q, up, first: !at, last: at + PART >= u.length }); return true; };
@@ -15,7 +15,7 @@ if (window.mygo) {
   window.pc = {
     saveAsset: (id, ext, buf) => send('saveAsset', buf, { id, ext }), loadAsset: (id, ext) => load({ id, ext }), cleanMedia: keep => get('cleanMedia', JSON.stringify(keep)),
     saveProject: (id, json, thumb) => get('saveProject', JSON.stringify({ json, thumb }), { id }), loadProject: id => get('loadProject', '', { id }), deleteProject: id => get('deleteProject', '', { id }), listProjects: () => get('listProjects'),
-    version: () => get('version'), loadStickers: () => get('loadStickers'), saveStickers: json => get('saveStickers', JSON.stringify(json)), loadPresets: () => get('loadPresets'), savePresets: json => get('savePresets', JSON.stringify(json)),
+    version: () => get('version'), log: text => get('log', text), readLog: () => get('readLog'), openIssue: () => get('openIssue'), loadStickers: () => get('loadStickers'), saveStickers: json => get('saveStickers', JSON.stringify(json)), loadPresets: () => get('loadPresets'), savePresets: json => get('savePresets', JSON.stringify(json)),
     exportFiles: async files => { if (!await get('exportTo', JSON.stringify(files.map(f => f.name)))) return false; for (const [i, f] of files.entries()) await send('exportFile', f.data, { i }); return get('exportDone'); },
     saveFile: async (id, name, busy) => { if (!await get('exportTo', JSON.stringify([name]))) return false; busy(); await get('exportProject', '', { id }); return get('exportDone'); },
     openFile: async busy => { if (!await get('chooseProject')) return null; busy(); return get('openProject'); },

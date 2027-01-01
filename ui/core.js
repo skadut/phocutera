@@ -2,6 +2,7 @@
 import { shapePath, drawLine, PATH } from './shapes.js';
 import { motionBlur } from './motion.js';
 import { partsOf, length, locate, schedule } from './clips.js';
+import { covers } from './snap.js';
 import { active, adjusted, toMasks } from './masks.js';
 import { openMatte, cutOut, preview } from './videomatte.js';
 import { burstLook, burstFull, burstRate } from './burstlook.js';
@@ -98,7 +99,7 @@ async function pump() {
     if (a.alpha) { const x = c.getContext('2d'); x.globalCompositeOperation = 'destination-in'; x.drawImage(src, 0, 0, c.width, c.height); }
     if (!job.draft) nearest(c, .13); looks.set(lid, { key: job.key, draft: job.draft, c });
     if (looks.size > Math.max(24, S.P?.layers.length + 4)) looks.delete(looks.keys().next().value);
-  } catch (e) { S.toast?.(e.message, true); looks.set(lid, { key: job.key, c: assets.get(job.src)?.proxy }); }
+  } catch (e) { console.error(e); S.toast?.(e.message, true); looks.set(lid, { key: job.key, c: assets.get(job.src)?.proxy }); }
   busy = false; S.dirty(); if (!job.draft) S.changed(); pump();
 }
 export function lookOf(l) {
@@ -141,7 +142,7 @@ const hasMotion = l => l.motion?.on && l.motion.amount > 0, moved = new WeakMap(
 function withMotion(px, l, tick, full) {
   if (!hasMotion(l)) return px; const sp = assets.get(l.src).p3 ? 'display-p3' : 'srgb'; if (full) return motionBlur(px, l.motion, sp); let had = moved.get(px); if (!had) moved.set(px, had = new Map());
   const quick = dragging || (tick !== 0 && clock(l).on), key = tick + JSON.stringify(l.motion) + quick, was = had.get(l.id); if (tick != null && was?.key === key) return was.c;
-  try { const c = motionBlur(px, l.motion, sp, quick ? 1000 : undefined); had.set(l.id, { key, c }); refused = false; return c; } catch (e) { if (!refused) S.toast?.(e.message, true); refused = true; return px; }
+  try { const c = motionBlur(px, l.motion, sp, quick ? 1000 : undefined); had.set(l.id, { key, c }); refused = false; return c; } catch (e) { if (!refused) { console.error(e); S.toast?.(e.message, true); } refused = true; return px; }
 }
 // Full-resolution pixels for export. Decoded from the untouched original each time.
 export async function fullPixels(l) {
@@ -261,7 +262,7 @@ export async function renderSlide(i, scale, transparent) {
   px.forEach(p => p.close?.()); return c;
 }
 export const reach = l => { const r = Math.hypot(l.w, l.h) / 2 + (l.shadow?.on ? l.shadow.dist + 2 * l.shadow.blur : 0) + (l.border?.w || 0), m = l.x + l.w / 2; return [l.rot || l.shadow?.on ? m - r : l.x - (l.border?.w || 0), l.rot || l.shadow?.on ? m + r : l.x + l.w + (l.border?.w || 0)]; };
-export const videosIn = i => S.P.layers.filter(l => l.type === 'video' && l.src && !l.hidden && (i == null || (reach(l)[0] < (i + 1) * S.P.W && reach(l)[1] > i * S.P.W)));
+export const videosIn = i => S.P.layers.filter(l => l.type === 'video' && l.src && !l.hidden && (i == null || covers(l, i, S.P.W)));
 export const videoLen = v => Math.max(...v.map(l => length(parts(l))), 0);
 
 // Instagram shows posts from 3:4 to 1.91:1 and stories at 9:16, all 1080 pixels wide.

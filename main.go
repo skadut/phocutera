@@ -63,6 +63,7 @@ func main() {
 		p.SetWindowOpenHandler(func(mygo.WindowOpenRequest) *mygo.WindowOptions { return nil })
 		p.SetPermissionHandler(func(mygo.PermissionRequest) bool { return false })
 		p.OnRenderProcessGone(func(reason string) {
+			b.log("web view stopped: " + reason)
 			switch reason {
 			case "crashed":
 				p.Reload() // back to the project list, instead of an empty window

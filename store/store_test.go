@@ -29,6 +29,26 @@ func put(t *testing.T, root, rel, data string) string {
 	return f
 }
 
+func TestLog(t *testing.T) {
+	s := Store{Dir: t.TempDir()}
+	now := time.Date(2027, 1, 2, 3, 4, 5, 0, time.UTC)
+	if s.ReadLog() != "" {
+		t.Fatal("a new log is not empty")
+	}
+	for _, text := range []string{"first\n", strings.Repeat("x", maxLog), "second", "third"} {
+		if err := s.Log(text, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := s.ReadLog()
+	if !strings.HasPrefix(got, "2027-01-02 03:04:05 first\n\n") || !strings.HasSuffix(got, " second\n\n2027-01-02 03:04:05 third\n\n") {
+		t.Fatal("entries are missing or out of order")
+	}
+	if b, err := os.ReadFile(filepath.Join(s.Dir, "logs", "errors.log")); err != nil || len(b) > 100 {
+		t.Fatal("a full log was not put aside", len(b), err)
+	}
+}
+
 func putMedia(t *testing.T, root, name string) {
 	t.Helper()
 	f := put(t, root, filepath.Join("media", name), "{}")

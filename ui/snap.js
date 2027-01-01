@@ -79,3 +79,18 @@ export function equalGaps(b, others, page, eps = .5, all = false) {
   }
   return [...out];
 }
+
+// Half the width and height of the upright box around a layer, turned or not.
+export const halves = l => { const a = (l.rot || 0) * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)); return [(l.w * c + l.h * s) / 2, (l.w * s + l.h * c) / 2]; };
+
+// An arrow key moves a layer by d, but stops on the first line in cand that one of vals would pass. The next press leaves it again.
+export function land(vals, cand, d) {
+  for (const v of vals) for (const c of cand) if ((c - v) * Math.sign(d) > .001 && Math.abs(c - v) < Math.abs(d)) d = c - v;
+  return d;
+}
+
+// Whether a layer really lies on slide i. One that only sticks out a few pixels into it, or touches it with a border, does not.
+export function covers(l, i, W) {
+  const [half] = halves(l), m = l.x + l.w / 2;
+  return Math.min(m + half, (i + 1) * W) - Math.max(m - half, i * W) > W * .01;
+}

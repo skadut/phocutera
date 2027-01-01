@@ -4,7 +4,8 @@ import { partsOf, length, locate, split, pace, spans, schedule, inOrder, period 
 import { readPreset, writePreset } from './preset.js';
 import { newMask, toMasks, active, handles, move, labOf } from './masks.js';
 import { autoWhite, whiteBalance, colourOps, mixerStage, gradingStage } from './engine/colour.js';
-import { fitSize, gapSpots, equalGaps } from './snap.js';
+import { fitSize, gapSpots, equalGaps, covers, halves, land } from './snap.js';
+import { clean, describe, limiter } from './report.js';
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
 
 test('parts play back to back and loop', () => {
@@ -102,4 +103,25 @@ test('gaps that match nothing give no segments', () => {
 });
 test('a box centred alone on the page has equal gaps on both axes', () => {
   assert.deepEqual(equalGaps({ x: 100, y: 300, w: 400, h: 200 }, [], { x: 0, y: 0, w: 600, h: 800 }), [{ axis: 'x', from: 0, to: 100, at: 400 }, { axis: 'x', from: 500, to: 600, at: 400 }, { axis: 'y', from: 0, to: 300, at: 300 }, { axis: 'y', from: 500, to: 800, at: 300 }]);
+});
+
+test('the error log leaves out names, folders and media files, and counts repeats', () => {
+  assert.equal(clean('open C:\\Users\\Ann Lee\\My trip\\a.jpg: Access is denied.'), 'open [folder]: Access is denied.');
+  assert.equal(clean('\tD:/work/app/main.go:30 +0x1d'), '\t[folder]/main.go:30 +0x1d');
+  assert.equal(clean('at draw (http://mygo.localhost/motion.js:12:5)'), 'at draw (http://mygo.localhost/motion.js:12:5)');
+  assert.equal(clean('Could not save Trip (1).jpg, DSC_1.NEF, Trips', ['Trip (1)', 'ab']), 'Could not save [file].jpg, [file].NEF, Trips');
+  assert.match(describe(Error('no', { cause: Error('deep') })), /^Error: no[^]*Cause: Error: deep/); assert.equal(describe('plain'), 'plain');
+  const pass = limiter(3); assert.equal(pass('a', 0), ''); assert.equal(pass('a', 1), null); assert.equal(pass('a', 2, false), null); assert.match(pass('a', 7e4), /1 more/); assert.equal(pass('b', 7e4), ''); assert.equal(pass('c', 7e4), null);
+});
+
+test('a slide has a video only when the video really lies on it', () => {
+  const on = l => [0, 1, 2, 3].filter(i => covers(l, i, 1080));
+  assert.deepEqual(on({ x: 1080, w: 1080, h: 600 }), [1]); assert.deepEqual(on({ x: 1076, w: 1088, h: 600 }), [1]);
+  assert.deepEqual(on({ x: 900, w: 1080, h: 600 }), [0, 1]); assert.deepEqual(on({ x: 1300, w: 640, h: 2000, rot: 90 }), [0, 1, 2]);
+});
+
+test('arrow keys stop on a line once and then go on', () => {
+  near(land([-3.73, 540, 1083.73], [0, 1080], 1), 1); near(land([-.73, 540], [0, 1080], 1), .73); near(land([0, 540], [0, 1080], 1), 1);
+  near(land([4, 540], [0], -10), -4); near(land([0], [0], -10), -10); near(land([1e-13], [0], -1), -1);
+  const [a, b] = halves({ w: 200, h: 100, rot: 90 }); near(a, 50); near(b, 100);
 });

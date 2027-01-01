@@ -32,7 +32,9 @@ Pick a size, type your own, or start from a template: Full frame, Print, Pair an
 
 - The two **+** buttons at the ends of the slide strip add a slide to the left or right. A project holds up to 20.
 - Drag a slide in the strip to move it to another place. Its layers and background go with it, and the other slides make room. A photo that lies across two slides goes with the slide its centre is on.
+- The outlined slide in the strip follows when you scroll or drag the view to another slide, and the strip scrolls to show it.
 - Duplicate or delete a slide from the same strip.
+- A small play mark at the bottom right of a slide in the strip means it has a video or photo burst on it. Exported as **Video where a slide has one**, that slide becomes an MP4 and the others become images.
 - With nothing selected, the right panel holds the slide's background and the project size. Pick a colour, type a hex code or use one of the eight quick colours. **Use on all slides** copies the background to every slide.
 - The project saves itself. **All projects** takes you back to the start screen.
 
@@ -51,7 +53,8 @@ Photocutera opens JPEG, PNG, WebP and HEIC photos, including iPhone photos in Di
 Add things with the buttons on the left: media, text, shapes, frames, drawing, stickers and layers. Drop files on the canvas, or paste a picture from the clipboard.
 
 - Drag to move. A layer snaps to page borders, the slide's centre and the edges of other layers. Resizing snaps to page borders and the edges of other layers. Hold `Alt` to turn snapping off.
-- Layers also snap to equal gaps, while you move or resize them. Lines with a number show which gaps match, for example the space above one photo and below another. The number is the gap in slide pixels. With the arrow keys nothing snaps: every gap shows in grey, and turns orange when it matches another.
+- Layers also snap to equal gaps, while you move or resize them. Lines with a number show which gaps match, for example the space above one photo and below another. The number is the gap in slide pixels. The arrow keys fit too: a layer stops exactly on a page border, a centre, the edge of another layer or an equal gap when a step would pass it, and the next press moves it on. For a moment after each step, the lines show every gap around the layer: the matching ones in orange, the others in grey.
+- Two things do not snap: several layers moved at once, and resizing or cropping a turned layer.
 - Drag a corner to resize and the handle with the arrow to turn. The angle snaps every 15 degrees; hold `Shift` to always snap.
 - Hold `Shift` and click to select more than one layer.
 - **Arrange** holds the exact position, size, angle, order and alignment. You can also drag the layer in the small slide there. Numbers take a comma or a point, and the up and down keys change them by 1, or by 10 with `Shift`.
@@ -63,7 +66,9 @@ Add things with the buttons on the left: media, text, shapes, frames, drawing, s
 
 A frame is an empty place for a photo or video. **Frames and grids** fills a slide with a grid, with sliders for the gap and margin. Select a frame, then add or drop a file into it.
 
-Double-click a photo, or press **Crop**, to move and zoom it inside its frame. **Straighten** turns it by a few degrees and keeps the frame filled.
+Double-click a photo, or press **Crop**, to move and zoom it inside its frame. Drag the edges to crop: they snap to the other photos, the page borders and equal gaps, like resizing does. Hold `Alt` to turn that off. **Straighten** turns it by a few degrees and keeps the frame filled.
+
+The grid button in the top bar, or the `G` key, shows the rule of thirds: two lines each way that divide the picture into nine equal tiles. Put the subject on a line, or on one of the four points where the lines cross. The grid lies over the selected photo or video, also while you crop, and over the slide when nothing is selected. It is never in the export.
 
 **Panorama** spreads one photo across several slides.
 
@@ -211,9 +216,10 @@ Photocutera does not post for you, and Instagram may compress the files again.
 | Pinch on the touchpad | Zoom all slides in or out, around the pointer. Two fingers move the canvas |
 | Scroll on the zoom buttons | Zoom with two fingers or the wheel |
 | `Ctrl+0` | Fit to window |
+| `G` | Show or hide the rule of thirds grid |
 | `Left`, `Right` | Previous or next slide when nothing is selected |
 | `Ctrl+Left`, `Ctrl+Right` | Move the slide you reached with `Tab` in the slide strip |
-| Arrow keys | Move the selected layer by 1 pixel, or 10 with `Shift` |
+| Arrow keys | Move the selected layer by 1 pixel, or 10 with `Shift`. It stops on edges, centres and equal gaps |
 | `Ctrl+Z` | Undo |
 | `Ctrl+Y` or `Ctrl+Shift+Z` | Redo |
 | `Ctrl+C`, `Ctrl+V` | Copy and paste layers |
@@ -231,9 +237,23 @@ Photocutera does not post for you, and Instagram may compress the files again.
 
 Imported files are copied byte for byte into Photocutera's data folder, `%APPDATA%\Photocutera`. Your own files are never touched. When no project uses a copy any more, Photocutera deletes it the next time you are on the start screen.
 
-AI models go into the same place after the first download, so everything works offline from then on.
+AI models go into the same place after the first download, so everything works offline from then on. Errors are written to `logs\errors.log` there.
 
 ## When something goes wrong
+
+### Report a problem
+
+1. Go to the start screen and click **Report a problem**. It shows every error Photocutera wrote down, with the version, your graphics card and what was open at the time.
+2. Read it through, then click **Report on GitHub**. It copies the log and opens a new issue in your browser. You need a GitHub account, and everyone can read the issue.
+3. Write what you were doing when it went wrong, press `Ctrl+V` under the last line to add the log, and submit the issue.
+
+Without a GitHub account, click **Save as file** and send that file to whoever gave you Photocutera.
+
+Photocutera sends nothing itself. The log holds no pictures, and the names of your projects, layers, files and folders are replaced with words such as `[name]`. An unusual name can slip through, so read the log before you share it.
+
+If the app does not start, send `%APPDATA%\Photocutera\logs\errors.log`. The file next to it, `crash.log`, is not cleaned and can hold folder names.
+
+### Common questions
 
 **A tool asks to download something.** That is the AI model for that tool. It happens once.
 

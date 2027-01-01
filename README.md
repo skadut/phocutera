@@ -79,6 +79,8 @@ Sixteen blend modes, borders, separate corners, shadow and opacity. Lock, hide o
 </tr>
 </table>
 
+**Everything lines up.** Photos snap to slide edges, to each other and to equal gaps while you move, resize or crop them, and the arrow keys stop there too. Press `G` for a rule of thirds grid over the photo or slide. It never shows in the export.
+
 **Undo covers everything.** `Ctrl+Z` takes back any change, and the project saves itself as you work.
 
 **Carry on at another PC.** **Save as file** puts the project and its original photos and videos in one `.photocutera` file. Copy it to the other PC and choose **Open project file** on the start screen.
@@ -268,6 +270,7 @@ PNG is lossless. Video is encoded once, at a high bitrate. Photocutera saves fil
 ## Private by design
 
 - Photos, videos and projects stay on your PC. There is no account and no tracking.
+- Errors are written to a file on your PC, with your names and folders taken out. It only leaves when you send it yourself, with **Report a problem** on the start screen.
 - The internet is used only to download an AI tool, once, when you ask for it. Each file is checked against a fixed SHA-256 before use.
 - Imported files are stored exactly as they are. When no project uses a file any more, Photocutera deletes its own copy and leaves yours alone.
 
@@ -330,7 +333,7 @@ The result is in the `dist\windows-amd64` folder of the project:
 phocutera\
   dist\
     windows-amd64\
-      photocutera-setup-0.7.2-amd64.exe   the installer
+      photocutera-setup-0.7.3-amd64.exe   the installer
       Photocutera.exe                     the app without installing, needs the folders next to it
 ```
 

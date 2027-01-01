@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"encoding/gob"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -35,7 +37,9 @@ type helper struct {
 	cmd        *exec.Cmd
 	enc        *gob.Encoder
 	dec        *gob.Decoder
-	proc       sync.Mutex // guards cmd against stop() during a job
+	proc       sync.Mutex   // guards cmd against stop() during a job
+	said       bytes.Buffer // what the process printed, which holds the reason of a crash
+	log        func(string)
 }
 
 func (h *helper) ask(q request) (answer, error) {
@@ -48,7 +52,10 @@ func (h *helper) ask(q request) (answer, error) {
 	}
 	var a answer
 	if h.enc.Encode(q) != nil || h.dec.Decode(&a) != nil {
-		h.stop()
+		if how := h.stop(); how != "" {
+			said := h.said.Bytes()
+			h.log(fmt.Sprintf("%s helper stopped during %s, %d x %d, %d bytes: %s\n%s", h.kind, q.Job, q.W, q.H, len(q.Data), how, said[max(0, len(said)-12000):]))
+		}
 		return a, errors.New("The AI engine stopped. This PC may be low on memory")
 	}
 	if a.Err != "" {
@@ -72,6 +79,8 @@ func (h *helper) start() error {
 	if err != nil {
 		return err
 	}
+	h.said.Reset()
+	c.Stderr = &h.said
 	if err := c.Start(); err != nil {
 		return err
 	}
@@ -81,14 +90,17 @@ func (h *helper) start() error {
 	return nil
 }
 
-func (h *helper) stop() {
+// stop returns how the process ended, or nothing when it was not running.
+func (h *helper) stop() (how string) {
 	h.proc.Lock()
 	defer h.proc.Unlock()
 	if h.cmd != nil {
 		h.cmd.Process.Kill()
 		h.cmd.Wait()
+		how = h.cmd.ProcessState.String()
 		h.cmd = nil
 	}
+	return how
 }
 
 // aiMain is the second copy: jobs in on stdin, answers out on stdout, until the editor closes the pipe.

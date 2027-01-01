@@ -355,6 +355,36 @@ func (s Store) SaveList(file, data string) error {
 	return writeAtomic(filepath.Join(s.Dir, file), strings.NewReader(data))
 }
 
+const maxLog = 512 << 10
+
+// Log adds an entry to logs/errors.log. A full file becomes errors.old.log, so the two never grow much past a megabyte.
+func (s Store) Log(text string, now time.Time) error {
+	dir := filepath.Join(s.Dir, "logs")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	p := filepath.Join(dir, "errors.log")
+	if i, err := os.Stat(p); err == nil && i.Size() > maxLog {
+		os.Rename(p, filepath.Join(dir, "errors.old.log"))
+	}
+	f, err := os.OpenFile(p, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(f, "%s %s\n\n", now.Format("2006-01-02 15:04:05"), strings.TrimSpace(text))
+	return errors.Join(err, f.Close())
+}
+
+// ReadLog returns every entry, oldest first, after the crashes MyGo itself wrote down.
+func (s Store) ReadLog() string {
+	var all strings.Builder
+	for _, n := range []string{"crash.log", "errors.old.log", "errors.log"} {
+		b, _ := os.ReadFile(filepath.Join(s.Dir, "logs", n))
+		all.Write(b[max(0, len(b)-2*maxLog):])
+	}
+	return strings.ToValidUTF8(all.String(), "?")
+}
+
 // FreeName returns the first path in dir that is free: name, then "name (1).ext", "name (2).ext", ...
 func FreeName(dir, name string) string {
 	ext := filepath.Ext(name)
