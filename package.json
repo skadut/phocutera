@@ -1,6 +1,6 @@
 {
   "name": "photocutera",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "description": "Photo and video collage editor",
   "scripts": {
     "start": "npm run libs && go tool mygo build -skip-installer && dist\\windows-amd64\\Photocutera.exe",

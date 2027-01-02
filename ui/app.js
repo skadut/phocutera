@@ -759,6 +759,15 @@ let copied = []; addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.key === ' ' && space_) { space_ = false; if (!S.mode) cv.style.cursor = ''; syncMask(); if (S.P && !drag && videosIn().length) play(picked()); } });
 addEventListener('paste', e => { const f = [...e.clipboardData.files]; if (S.P && f.length) guard(importFiles)(f); });
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (!f.length) return; if (!S.P) create(1080, 1350); guard(importFiles)(f, e.target === cv ? S2W(...pos(e)) : null); });
+// The panel on the right is as wide as you drag it. The window always keeps room for the canvas.
+{
+  const WIDE = 'photocutera.panel', bar = $('#split'), most = () => Math.min(560, innerWidth - 636); let w = 360;
+  const set = (v, keep = true) => { w = Math.round(clamp(v, 320, most())); app.style.setProperty('--wide', w + 'px'); bar.ariaValueNow = w; bar.ariaValueMin = 320; bar.ariaValueMax = most(); calm = performance.now() + 160; if (keep) try { localStorage.setItem(WIDE, w); } catch { } };
+  try { set(+localStorage.getItem(WIDE) || 360, false); } catch { set(360, false); }
+  bar.addEventListener('pointerdown', e => { if (e.button) return; bar.setPointerCapture(e.pointerId); const off = e.clientX + w; bar.onpointermove = e => set(off - e.clientX); });
+  bar.addEventListener('lostpointercapture', () => { bar.onpointermove = null; }); bar.addEventListener('dblclick', () => set(360));
+  bar.addEventListener('keydown', e => { const d = { ArrowLeft: 16, ArrowRight: -16, Home: 999, End: -999 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); set(w + d); });
+}
 let lastW = 0; new ResizeObserver(([e]) => { const w = e.contentRect.width; if (lastW && w) { const d = (w - lastW) / 2; V.x += d; if (glide) { glide.from += d; glide.to += d; } } lastW = w; need = true; }).observe($('#stage'));
 if (native) watchErrors(native.log, inUse);
 (async () => { if (native) version = await native.version(); if (native) { stickers = JSON.parse(await native.loadStickers() || '[]'); presets = JSON.parse(await native.loadPresets() || '[]').filter(p => !BUILT.has(JSON.stringify(p.dev))); } await Promise.allSettled([...document.fonts].map(f => f.load())); home(); requestAnimationFrame(frame); })();

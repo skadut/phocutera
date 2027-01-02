@@ -333,7 +333,7 @@ The result is in the `dist\windows-amd64` folder of the project:
 phocutera\
   dist\
     windows-amd64\
-      photocutera-setup-0.7.3-amd64.exe   the installer
+      photocutera-setup-0.7.4-amd64.exe   the installer
       Photocutera.exe                     the app without installing, needs the folders next to it
 ```
 

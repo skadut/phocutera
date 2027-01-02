@@ -36,6 +36,7 @@ Pick a size, type your own, or start from a template: Full frame, Print, Pair an
 - Duplicate or delete a slide from the same strip.
 - A small play mark at the bottom right of a slide in the strip means it has a video or photo burst on it. Exported as **Video where a slide has one**, that slide becomes an MP4 and the others become images.
 - With nothing selected, the right panel holds the slide's background and the project size. Pick a colour, type a hex code or use one of the eight quick colours. **Use on all slides** copies the background to every slide.
+- Drag the left edge of the right panel to make it wider or narrower. Double-click the edge to go back to the normal width. With the keyboard, reach it with `Tab` and press `Left` or `Right`. Photocutera remembers the width.
 - The project saves itself. **All projects** takes you back to the start screen.
 
 ### Move a project to another PC

@@ -17,7 +17,7 @@ h1{font-size:15px;line-height:20px;font-weight:600;margin:0}h2{font-size:14px;li
 .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>.fix{flex:none}
 .stack{display:grid;gap:6px}.stack>button{text-align:left}.wide{width:100%}
-#app{display:grid;height:100%;grid-template:52px minmax(0,1fr) 112px/68px auto minmax(0,1fr) 360px;grid-template-areas:'top top top top' 'rail fly stage insp' 'rail strip strip insp'}
+#app{--side-w:min(var(--wide,360px),100vw - 636px);display:grid;height:100%;grid-template:52px minmax(0,1fr) 112px/68px auto minmax(0,1fr) var(--side-w);grid-template-areas:'top top top top' 'rail fly stage insp' 'rail strip strip insp'}
 
 /* top bar: also the title bar. Windows draws its three buttons in the room --bar leaves for them. */
 #top{grid-area:top;display:flex;align-items:center;gap:8px;padding:0 calc(12px + var(--bar)) 0 10px;border-bottom:1px solid var(--line);background:var(--panel);position:relative;--app-region:drag}
@@ -53,6 +53,7 @@ input[role=switch]{appearance:none;flex:none;width:40px;height:24px;border-radiu
 .tabs{display:flex;gap:6px;margin:0 0 12px}.tabs button{flex:1;padding:8px 4px}
 
 /* panel on the right */
+#split{grid-area:insp;width:9px;margin-left:-4px;z-index:2;cursor:col-resize;touch-action:none;background:linear-gradient(var(--hot),var(--hot)) 4px 0/2px 100% no-repeat;opacity:0}#split:is(:hover,:active,:focus-visible){opacity:1}#split:focus-visible{outline:none;background-size:3px 100%}
 #insp{grid-area:insp;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
 .head{flex:none;display:flex;align-items:center;gap:12px;padding:16px 12px 14px 16px}.head>div:nth-child(2){flex:1}.head h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.head small{display:block;font-size:12px;line-height:17px;color:var(--dim);white-space:nowrap}
 .pic{flex:none;position:relative;width:52px;height:40px;padding:0;border-radius:6px;overflow:hidden;background:var(--bg)}.pic canvas{display:block;width:100%;height:100%}
@@ -61,7 +62,7 @@ input[role=switch]{appearance:none;flex:none;width:40px;height:24px;border-radiu
 .tools{display:flex}.tools button{width:36px;height:36px;padding:0;display:grid;place-items:center}.tools button:not(.on){background:var(--panel)}
 #insp nav{flex:none;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding:0 var(--side);border-bottom:1px solid var(--line)}#insp nav button{height:40px;padding:0;border-radius:0;background:var(--panel);color:var(--dim);font-size:14px}#insp nav button.on{color:var(--ink);box-shadow:inset 0 -2px var(--hot)}#insp nav button:focus-visible{outline-offset:-2px}
 .body{flex:1;overflow:hidden auto;scrollbar-width:auto;scrollbar-color:auto}.body::-webkit-scrollbar{width:10px}.body::-webkit-scrollbar-thumb{background:var(--trk);border:2px solid var(--panel);border-radius:5px}fieldset{margin:0;padding:0;border:0}.body fieldset:disabled{opacity:.45}.body fieldset:disabled canvas{pointer-events:none}.body fieldset:disabled :is(button,select,input,label){cursor:default}.body fieldset:disabled select:not([disabled]){opacity:1}
-.body section{width:359px;padding:16px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}.body section:not(:last-child){border-bottom:1px solid var(--line)}.body section>h2{margin:0 0 2px}.body h2+.note{margin:-8px 0 2px}.body .note{margin:0}
+.body section{width:calc(var(--side-w) - 1px);padding:16px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}.body section:not(:last-child){border-bottom:1px solid var(--line)}.body section>h2{margin:0 0 2px}.body h2+.note{margin:-8px 0 2px}.body .note{margin:0}
 .body .fld{grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:center;min-height:36px;color:var(--ink);font-size:14px}.body .row .fld{grid-template-columns:92px 56px}.body .row{gap:16px}.body .row>button{flex:none;min-width:92px}
 .ico{gap:6px}.ico button{height:36px;padding:0;display:grid;place-items:center}
 .pair{height:36px;padding:0 8px;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
